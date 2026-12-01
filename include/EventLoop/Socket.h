@@ -160,6 +160,12 @@ template <typename Derived> class TimedOp : public SocketOp {
 
 } // namespace detail
 
+/// Options for Socket::listen().
+struct ListenOptions {
+    int backlog = 128;      ///< Pending-connection queue length.
+    bool reusePort = false; ///< Set SO_REUSEPORT so several loops can listen on one port.
+};
+
 /**
  * @brief Non-blocking stream socket with awaitable operations.
  *
@@ -195,6 +201,11 @@ template <typename Derived> class TimedOp : public SocketOp {
  * completions the next operation suspends and is retried through
  * `Reactor::defer()`, letting other ready work run first.
  *
+ * **Threads.** A Socket belongs to the loop it was created on. Await its
+ * operations only from that loop's thread (a suspension from any other thread
+ * throws `std::logic_error`). Destroying or closing it from another thread is
+ * safe: the teardown is handed to the loop with `Reactor::post()`.
+ *
  * **Lifetimes.** See docs/Sockets.md. The Reactor must outlive every Socket
  * and every operation on one. Destroying a suspended Task is safe because
  * every operation deregisters itself and cancels its timers.
@@ -225,6 +236,15 @@ class Socket {
      */
     [[nodiscard]] static Socket listen(Reactor& reactor, const Endpoint& endpoint,
                                        int backlog = 128);
+
+    /**
+     * @brief As above, with options. With `reusePort`, every loop of a
+     * multi-threaded server can bind the same address and the kernel spreads
+     * incoming connections across them. A connection stays on the loop that
+     * accepted it.
+     */
+    [[nodiscard]] static Socket listen(Reactor& reactor, const Endpoint& endpoint,
+                                       const ListenOptions& options);
 
     /**
      * @brief Takes ownership of an existing stream descriptor, switching it
@@ -297,8 +317,24 @@ class Socket {
         shutdown(SHUT_WR);
     }
 
+    /**
+     * @brief Hands the descriptor to the caller instead of closing it.
+     *
+     * @details The socket is deregistered from its reactor and left empty;
+     * the descriptor stays open, still non-blocking, and no longer
+     * delivers events here. Operations still pending on it complete with
+     * ECANCELED, exactly as for close(). Use it to move a connection out of
+     * the loop, for example to give a long-running blocking handler its own
+     * thread.
+     *
+     * @return The descriptor, or an empty UniqueFd if the socket is empty.
+     * @throws std::logic_error if called from a thread other than the loop's.
+     */
+    [[nodiscard]] UniqueFd release();
+
     /// @brief Deregisters and closes the socket. Operations still pending on
-    /// it complete with ECANCELED, resumed from the reactor loop. Does
+    /// it complete with ECANCELED, resumed from the reactor loop. Called from
+    /// a thread other than the loop's, it hands the work to the loop. Does
     /// nothing if empty.
     void close() noexcept;
 

@@ -12,6 +12,7 @@
 
 #include <common/gate.h>              // Gate — hand-driven awaitable
 #include <common/manualClock.h>        // ManualClock — test-controlled time
+#include <common/loopThread.h>         // LoopThread, waitFor — loops on other threads
 
 #include "fixtures.h"   // Pipe, makePipe, writeByte, drain — descriptor fixtures
 #include "helpers.h"    // output formatting & printing helpers

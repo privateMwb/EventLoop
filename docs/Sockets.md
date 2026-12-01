@@ -68,6 +68,14 @@ cannot suspend again.
    handler taking `Socket` by value must `close()` it explicitly before
    finishing, or the descriptor stays open until the frame is reaped.
 
+## Threads
+
+A socket belongs to the loop it was created on. Await its operations only
+from that loop's thread: a suspension from any other thread throws
+`std::logic_error`. Closing or destroying a socket from another thread is
+safe: the teardown is handed to the loop with `Reactor::post()`. See
+`Threading.md`.
+
 ## Time limits
 
 `co_await socket.read(buffer).within(200ms)` fails that operation with

@@ -56,8 +56,9 @@ class EchoServer {
   public:
     /// @brief Listens on 127.0.0.1:`port`. Port 0 picks a free port; see port().
     /// @throws std::system_error if the socket cannot be created, bound or registered.
-    explicit EchoServer(Reactor& reactor, std::uint16_t port = 0)
-        : listener_(Socket::listen(reactor, Endpoint::loopback(port))) {
+    explicit EchoServer(Reactor& reactor, std::uint16_t port = 0, bool reusePort = false)
+        : listener_(
+              Socket::listen(reactor, Endpoint::loopback(port), ListenOptions{128, reusePort})) {
         acceptTask_ = acceptLoop();
         acceptTask_.start();
     }
@@ -77,6 +78,12 @@ class EchoServer {
         return listener_.localEndpoint().port();
     }
 
+    /// @brief Connections accepted since the server started. Read it from the
+    /// loop thread, or after the loop has stopped.
+    [[nodiscard]] std::size_t accepted() const noexcept {
+        return accepted_;
+    }
+
     /// @brief Number of open client connections.
     [[nodiscard]] std::size_t connectionCount() const noexcept {
         return active_;
@@ -91,6 +98,7 @@ class EchoServer {
 
             const std::uint64_t id = nextId_++;
             ++active_;
+            ++accepted_;
             Task<void>& task = connections_.emplace(id, serve(std::move(client), id)).first->second;
             task.start();
         }
@@ -133,6 +141,7 @@ class EchoServer {
     std::unordered_map<std::uint64_t, Task<void>> connections_; ///< Connection tasks by id.
     std::vector<std::uint64_t> finished_; ///< Ids of finished connections awaiting reaping.
     std::uint64_t nextId_ = 1;            ///< Next connection id.
+    std::size_t accepted_ = 0;            ///< Connections accepted in total.
     std::size_t active_ = 0;              ///< Connections currently open.
 };
 

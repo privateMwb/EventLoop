@@ -113,6 +113,11 @@ be resumed on a different thread from the one that started it (that is how
 happens-before edge with the thread that registered the handle, for example a
 mutex or the reactor's own queue.
 
+A task driven by a `Reactor` is different: it belongs to that reactor's loop
+thread and is only ever resumed there (by I/O, a timer, or `offload`'s
+completion). Anything that needs to reach it from another thread goes through
+`Reactor::post()`. See `Threading.md`.
+
 ## 8. Stack depth and symmetric transfer
 
 Awaiting a child and returning to the parent use symmetric transfer, so a

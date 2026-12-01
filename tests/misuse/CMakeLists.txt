@@ -4,7 +4,7 @@
 # Enabled with -DBUILD_MISUSE_TESTS=ON.
 # ============================================================
 
-set(MISUSE_CASES staleResume danglingView destroyedClosure)
+set(MISUSE_CASES staleResume danglingView destroyedClosure offloadDanglingCapture)
 
 foreach(case ${MISUSE_CASES})
     add_executable(misuse_${case} ${case}.cpp)

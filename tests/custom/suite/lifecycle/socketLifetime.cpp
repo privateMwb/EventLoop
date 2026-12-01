@@ -17,7 +17,9 @@
 #include <array>                // std::array — read buffers
 #include <cstddef>              // std::byte — buffer element type
 #include <span>                 // std::span — buffer views
+#include <stdexcept>            // std::logic_error — release() from the wrong thread
 #include <string_view>          // std::string_view — short literals
+#include <thread>               // std::thread — the "other" thread
 #include <sys/socket.h>         // socketpair — connected local pair
 #include <unistd.h>             // ::read — direct peer inspection
 // clang-format on
@@ -183,6 +185,74 @@ static void move_keeps_pending_read() {
     CHK(moved.valid());
 }
 
+// Verifies release() returns a usable, still-open descriptor and empties the socket.
+static void release_returns_open_descriptor() {
+    Reactor reactor;
+    SocketPair pair = makePair(reactor);
+
+    UniqueFd fd = pair.b.release();
+
+    CHK(fd.valid());
+    CHK(!pair.b.valid());
+    CHK(reactor.size() == 1); // Only a remains registered.
+
+    syncWait(writeText(pair.a, "hi"));
+    char buffer[4];
+    CHK(::read(fd.get(), buffer, sizeof(buffer)) == 2); // The descriptor still works.
+}
+
+// Verifies a read pending on a released socket is woken with ECANCELED.
+static void release_cancels_pending_read() {
+    Reactor reactor;
+    SocketPair pair = makePair(reactor);
+    std::array<std::byte, 16> buffer;
+    Task<std::size_t> reader = readInto(pair.b, buffer);
+    reader.start();
+
+    UniqueFd fd = pair.b.release();
+    CHK(!reader.done()); // Woken from the loop, not inline.
+    reactor.runOnce(0);
+
+    CHK(reader.done());
+    CHK(failureOf(reader) == std::errc::operation_canceled);
+    CHK(fd.valid()); // The descriptor was handed over, not closed.
+}
+
+// Verifies a released descriptor can be adopted again.
+static void released_descriptor_is_adoptable() {
+    Reactor reactor;
+    SocketPair pair = makePair(reactor);
+    UniqueFd fd = pair.b.release();
+
+    Socket again = Socket::adopt(reactor, std::move(fd));
+    syncWait(writeText(pair.a, "back"));
+    std::array<std::byte, 16> buffer;
+
+    CHK(syncWait(readInto(again, buffer)) == 4);
+}
+
+// Verifies releasing an empty socket is a no-op and another thread is refused.
+static void release_edge_cases() {
+    Reactor reactor;
+    Socket empty;
+    CHK(!empty.release().valid());
+
+    SocketPair pair = makePair(reactor);
+    LoopThread loop(reactor);
+    bool refused = false;
+    std::thread other([&] {
+        try {
+            (void)pair.b.release();
+        } catch (const std::logic_error&) {
+            refused = true;
+        }
+    });
+    other.join();
+
+    CHK(refused);
+    CHK(pair.b.valid()); // Nothing was taken.
+}
+
 static void run_tests() {
     RUN(destroyed_reader_deregisters);
     RUN(owning_task_closes_socket);
@@ -191,6 +261,10 @@ static void run_tests() {
     RUN(destroyed_waiter_skips_wake);
     RUN(pending_accept_wakes_on_destroy);
     RUN(move_keeps_pending_read);
+    RUN(release_returns_open_descriptor);
+    RUN(release_cancels_pending_read);
+    RUN(released_descriptor_is_adoptable);
+    RUN(release_edge_cases);
 }
 
 REGISTER_TEST_SUITE();

@@ -1,0 +1,4 @@
+sources:
+  "1.0.0":
+    url: "https://github.com/privateMwb/EventLoop.git"
+    commit: "0000000000000000000000000000000000000000" # Placeholder; update.yml pins the tagged commit.

@@ -1,0 +1,51 @@
+# ============================================================
+# docs/Doxyfile
+# Generates API reference docs from include/, published to
+# GitHub Pages by .github/workflows/docs.yml.
+#
+# PROJECT_NAME, PROJECT_BRIEF, and the include/<Name> path in INPUT are
+# the only project-specific lines here.
+#
+# Only the settings that differ from Doxygen's defaults are listed —
+# run `doxygen -g -` to see the full default set if needed.
+# ============================================================
+
+PROJECT_NAME            = "EventLoop"
+PROJECT_BRIEF           = "Async I/O runtime for C++23 on Linux: an epoll reactor, coroutine tasks with awaitable sockets, timers and cancellation, and one loop per thread."
+
+OUTPUT_DIRECTORY        = .
+
+INPUT                   = ../include ../README.md
+USE_MDFILE_AS_MAINPAGE  = ../README.md
+FILE_PATTERNS           = *.h *.tpp *.cpp
+RECURSIVE               = YES
+
+# EXTRACT_ALL documents every public symbol even where a header has no
+# Doxygen comment, so the site is never empty. Switch to NO to document
+# only symbols that have a real \brief/\param comment, and to catch
+# anything left undocumented instead.
+EXTRACT_ALL             = YES
+WARN_IF_UNDOCUMENTED    = YES
+
+GENERATE_HTML           = YES
+GENERATE_LATEX          = NO
+
+# Doxygen Awesome theme (jothepro/doxygen-awesome-css). Not vendored
+# in the repo — fetched fresh into doxygen-awesome-css/ by both the
+# CI workflow and the local generation command below, same philosophy
+# as nlohmann_json being fetched at configure time rather than checked in.
+HTML_EXTRA_STYLESHEET   = doxygen-awesome-css/doxygen-awesome.css \
+                          doxygen-awesome-css/doxygen-awesome-sidebar-only.css
+HTML_COLORSTYLE         = LIGHT
+GENERATE_TREEVIEW       = YES
+FULL_SIDEBAR            = NO
+DISABLE_INDEX           = NO
+
+# Class/include/collaboration diagrams. Requires Graphviz locally
+# (`pkg install graphviz` on Termux) — harmless if missing, Doxygen
+# just skips diagram generation with a warning.
+HAVE_DOT                = YES
+DOT_IMAGE_FORMAT        = svg
+INTERACTIVE_SVG         = YES
+
+QUIET                   = NO

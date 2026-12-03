@@ -5,14 +5,15 @@
 // macros, output helpers, suite registration, and result export.
 
 // clang-format off
+#include <EventLoop/EventLoop.h>            // the library under the benchmarks.
 #include <EventLoop/detail/TimerHeap.h>     // TimerHeap — heap-backed timer queue (the reference side)
-#include <candidates/TimerWheel.h>              // TimerWheel — wheel-backed timer queue (the "custom" side)
+#include <candidates/TimerWheel.h>          // TimerWheel — wheel-backed timer queue (the "custom" side)
 
 #include "export.h"     // exportJson(), exportMarkdown()
 #include "helpers.h"    // output formatting & printing helpers
 #include "macros.h"     // BENCH/BENCH_SOLO/BENCH_CUSTOM, REGISTER_BENCH_SUITE()
 #include "registry.h"   // BenchSuite, BenchRegistrar, bench_registry()
-#include "reference.h"  //
+#include "reference.h"  // FakeClock, Pipe, SocketPair — shared fixtures
 // clang-format on
 
 // ── Project configuration ───────────────────────────────────────────
@@ -22,8 +23,7 @@
 // implementation under test and the reference implementation it's
 // compared against. Called once at startup, before any suite runs.
 inline void setProjectLabels() {
-    setCustom("TimerWheel");
-    setStandard("TimerHeap");
+    setCustom("EventLoop");
 }
 
 // ── Suite drivers ───────────────────────────────────────────────────

@@ -40,15 +40,19 @@ jobs:
 
       - name: Configure and build
         # Tests are enabled so CodeQL traces and analyzes that code
-        # too, not just the library itself. Benchmarks, tools, and
+        # too, not just the library itself. Benchmarks, regression, and
         # examples stay OFF, matching the convention already used in
-        # clang-tidy.yml/coverage.yml/sanitizers.yml: tools/ fetches
+        # clang-tidy.yml/coverage.yml/sanitizers.yml: regression/ fetches
         # nlohmann_json via FetchContent, and analyzing a third-party
         # dependency's source produces findings this repo has no way
         # to fix.
         run: |
-          cmake -B build -S . -DBUILD_TESTS=ON
-          cmake --build build --parallel
+          cmake -B build -S . \
+            -DBUILD_TESTS=ON \
+            -DBUILD_EXAMPLES=OFF \
+            -DBUILD_BENCHMARKS=OFF \
+            -DBUILD_REGRESSION=OFF
+          cmake --build build --parallel 2
 
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3

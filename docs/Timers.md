@@ -9,7 +9,7 @@ against it first, as the roadmap asked.
 
 ### The rule, written before the first run
 
-It is at the top of `benchmarks/custom/suite/scaling/timerChurn.cpp`:
+It is at the top of `benchmarks/custom/suite/scaling/timer_churn.cpp`:
 
 > The wheel replaces the heap only if (a) churn at 100K live timers is at
 > least **2.0x** faster than the heap, **and** (b) no churn or rolling case at

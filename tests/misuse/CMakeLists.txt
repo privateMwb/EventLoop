@@ -4,7 +4,7 @@
 # Enabled with -DBUILD_MISUSE_TESTS=ON.
 # ============================================================
 
-set(MISUSE_CASES staleResume danglingView destroyedClosure offloadDanglingCapture)
+set(MISUSE_CASES stale_resume dangling_view destroyed_closure offload_dangling_capture)
 
 foreach(case ${MISUSE_CASES})
     add_executable(misuse_${case} ${case}.cpp)
@@ -14,7 +14,7 @@ foreach(case ${MISUSE_CASES})
     target_compile_options(misuse_${case} PRIVATE -fsanitize=address -fno-omit-frame-pointer -O0 -g)
     target_link_options(misuse_${case} PRIVATE -fsanitize=address)
 
-    target_include_directories(misuse_${case} PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+    target_include_directories(misuse_${case} PRIVATE ${PROJECT_SOURCE_DIR}/tests/custom)
     target_link_libraries(misuse_${case} PRIVATE ${PROJECT_NAME})
 
     add_test(NAME Misuse.${case} COMMAND misuse_${case})

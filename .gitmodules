@@ -1,9 +1,9 @@
 [submodule "libs/internal/ThreadPoolPro"]
 	path = libs/internal/ThreadPoolPro
-	url = https://github.com/privateMwb/ThreadPoolPro.git
+	url = https://github.com/privateMwb/ThreadPoolPro
 [submodule "libs/internal/FunctionPro"]
 	path = libs/internal/FunctionPro
-	url = https://github.com/privateMwb/FunctionPro.git
+	url = https://github.com/privateMwb/FunctionPro
 [submodule "libs/internal/PoolAllocator"]
 	path = libs/internal/PoolAllocator
-	url = https://github.com/privateMwb/PoolAllocator.git
+	url = https://github.com/privateMwb/PoolAllocator

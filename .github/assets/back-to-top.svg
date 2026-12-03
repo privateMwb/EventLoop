@@ -1,0 +1,5 @@
+<svg width="120" height="28" viewBox="0 0 120 28" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Back to top">
+  <rect x="0.5" y="0.5" width="119" height="27" rx="6" fill="#0B1220" stroke="#38BDF8"/>
+  <path d="M16 18 L22 11 L28 18" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="38" y="18" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#E2E8F0">Back to top</text>
+</svg>

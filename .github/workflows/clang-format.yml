@@ -28,6 +28,6 @@ jobs:
 
       - name: Check formatting
         run: |
-          find include tests examples benchmarks regression \
+          find include src tests examples benchmarks regression fuzz \
             \( -name "*.h" -o -name "*.hpp" -o -name "*.cpp" -o -name "*.tpp" \) \
             -exec clang-format --dry-run --Werror {} +

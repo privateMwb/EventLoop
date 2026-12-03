@@ -1,5 +1,10 @@
 @PACKAGE_INIT@
 
+# EventLoop's exported target links Threads::Threads, so consumers must have
+# that target defined before EventLoopTargets.cmake is loaded.
+include(CMakeFindDependencyMacro)
+find_dependency(Threads)
+
 include("${CMAKE_CURRENT_LIST_DIR}/EventLoopTargets.cmake")
 
 check_required_components(EventLoop)

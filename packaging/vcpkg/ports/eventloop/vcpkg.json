@@ -1,0 +1,12 @@
+{
+  "name": "eventloop",
+  "version": "1.0.0",
+  "description": "Async I/O runtime for C++23 on Linux: an epoll reactor, coroutine tasks with awaitable sockets, timers and cancellation, and one loop per thread.",
+  "homepage": "https://github.com/privateMwb/EventLoop",
+  "license": "MIT",
+  "supports": "linux",
+  "dependencies": [
+    "vcpkg-cmake",
+    "vcpkg-cmake-config"
+  ]
+}

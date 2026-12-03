@@ -1,0 +1,22 @@
+<svg width="1200" height="280" viewBox="0 0 1200 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="EventLoop">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1220"/>
+      <stop offset="100%" stop-color="#111B33"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="55%" stop-color="#818CF8"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="280" fill="url(#bg)"/>
+  <g fill="none" stroke="url(#accent)" stroke-width="6" stroke-linecap="round" opacity="0.9">
+    <path d="M150 140 A52 52 0 1 1 202 192"/>
+    <path d="M202 192 l-18 -2 m18 2 l2 -18"/>
+    <path d="M150 140 A24 24 0 1 1 174 164" opacity="0.6"/>
+  </g>
+  <text x="270" y="150" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="84" font-weight="700" fill="#F8FAFC">EventLoop</text>
+  <text x="274" y="196" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="26" fill="#94A3B8">epoll reactor · coroutine tasks · timers · one loop per thread</text>
+  <rect x="270" y="214" width="660" height="4" rx="2" fill="url(#accent)"/>
+</svg>

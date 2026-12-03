@@ -11,7 +11,7 @@ using namespace EventLoop;
 
 // Verifies the library reports its version.
 static void version_is_reported() {
-    CHK(version() == "0.1.0");
+    CHK(version() == "1.0.0");
 }
 
 // Verifies a ThreadPoolPro task runs and returns its result.

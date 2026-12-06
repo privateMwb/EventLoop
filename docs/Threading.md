@@ -103,7 +103,7 @@ Rules for `offload`, in order of how easily they bite:
 2. **The callable must own everything it uses.** Capture by value or through
    `shared_ptr`. A reference into the coroutine's frame is dangling the
    moment the coroutine is cancelled, while the job is still using it.
-   `tests/misuse/offloadDanglingCapture.cpp` shows ASan catching exactly that.
+   `tests/misuse/offload_dangling_capture.cpp` shows ASan catching exactly that.
 3. **Shutdown order:** the reactors must outlive the work. Drain or shut down
    the pool before destroying loops (the tests declare the reactor first so the
    pool is destroyed first).
@@ -147,7 +147,7 @@ group.join();
   others; `join()` rethrows it. A handler that can fail should catch its own
   exceptions, because an exception ends its loop.
 - With port 0, the first loop picks a port and the others must join it.
-  `tests/custom/suite/integration/shardedEcho.cpp` shows the hand-off
+  `tests/custom/suite/integration/sharded_echo.cpp` shows the hand-off
   (`std::atomic::wait`). With a fixed port (as in `examples/sharded_echo`)
   there is nothing to coordinate.
 

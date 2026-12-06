@@ -1,7 +1,7 @@
 # ============================================================
 # .github/workflows/cflite_batch.yml
-# Runs a longer, nightly fuzz pass against fuzz_endpoint and
-# fuzz_timer_queue, independent of any specific PR. This is what
+# Runs a longer, nightly fuzz pass against fuzz_endpoint,
+# fuzz_timer_queue and fuzz_socket_ops, independent of any specific PR. This is what
 # actually accumulates fuzzing time/coverage over days and weeks
 # rather than the short per-PR budget in cflite_pr.yml.
 # ============================================================

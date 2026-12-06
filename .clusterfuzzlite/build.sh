@@ -25,7 +25,11 @@ while IFS= read -r dir; do
   INCLUDES+=(-I"${dir}")
 done < <(find libs -type d -name include 2>/dev/null)
 
-# Library sources, compiled once and shared by every harness.
+# Library sources, compiled once and shared by every harness: this
+# library's own src/EventLoop/ plus each submodule's top-level src/,
+# the same set CMakeLists.txt builds. (Not every `src/` under libs/:
+# the submodules' packaging/ trees hold smoke-test programs with their
+# own main(), and `-path '*/src/*'` never matched src/EventLoop/ itself.)
 OBJECTS=()
 index=0
 while IFS= read -r source; do
@@ -33,7 +37,7 @@ while IFS= read -r source; do
   $CXX $CXXFLAGS -std=c++23 "${INCLUDES[@]}" -c "${source}" -o "${object}"
   OBJECTS+=("${object}")
   index=$((index + 1))
-done < <(find src/EventLoop libs -path '*/src/*' -name '*.cpp' ! -name 'main.cpp')
+done < <(find src/EventLoop libs/internal/*/src -name '*.cpp' ! -name 'main.cpp')
 
 # One binary per harness.
 for harness in fuzz/fuzz_*.cpp; do

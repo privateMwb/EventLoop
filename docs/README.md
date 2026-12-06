@@ -28,5 +28,7 @@ only hint at:
 | [Sockets.md](Sockets.md) | Socket semantics: readiness, fairness, closing under a pending operation |
 | [Timers.md](Timers.md) | Timers, timeouts, cancellation, and the heap-vs-wheel decision |
 | [Threading.md](Threading.md) | The thread model, `post()`, `offload()` and `LoopGroup` |
+| [Architecture.md](Architecture.md) | Diagrams: one loop iteration, an awaitable's life, the thread layout |
+| [Pitfalls.md](Pitfalls.md) | The mistakes that bite, each with its rule and where it is tested |
 | [ROADMAP.md](ROADMAP.md) | The phase plan |
 | [FalconHTTPBackendRoadmap.md](FalconHTTPBackendRoadmap.md) | The plan for the FalconHTTP backend built on EventLoop |

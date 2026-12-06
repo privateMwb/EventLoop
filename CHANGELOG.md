@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`fuzz_socket_ops`**: a fuzzer for the socket layer. Operation sequences
+  (reads, partial writes, `writeAll`, time limits, destroying a task
+  mid-suspend, close, half-close, moving a socket, clock jumps) on two
+  connected sockets under a fake-clock `Reactor`, checking stream integrity,
+  that limits are neither early nor missed, that only documented errors occur,
+  and that nothing stays registered. See `FUZZING.md`.
+- `docs/Pitfalls.md` and `docs/Architecture.md` (diagrams).
+
+### Fixed
+- `.clusterfuzzlite/build.sh` selected sources with `-path '*/src/*'`, which
+  never matches `src/EventLoop/`, and also swept in the submodules' packaging
+  smoke tests (each with its own `main()`). The fuzzers could not link; they
+  now build from the same source set as `CMakeLists.txt`.
+- Documentation referred to test files by their old camelCase names
+  (`staleResume.cpp` and others); corrected to the snake_case files that exist.
+
+### Changed
+- `docs/ROADMAP.md`: C++23, a status table, and the compiler-baseline answer.
+- `docs/Lifetimes.md`: the Clang symmetric-transfer claim is now verified for
+  Clang 18.1.
+
 ## [1.0.0] - 2026-12-03
 
 First stable release. It collects the work done in phases 0 to 6 of the

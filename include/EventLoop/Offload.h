@@ -109,7 +109,7 @@ struct OffloadState : OffloadOutcome<T> {
  * **The callable must own everything it uses.** Capture by value or through
  * `shared_ptr`. A reference into the awaiting coroutine's frame dangles the
  * moment that coroutine is cancelled, while the pool thread is still using it
- * (docs/Threading.md; demonstrated by tests/misuse/offloadDanglingCapture.cpp).
+ * (docs/Threading.md; demonstrated by tests/misuse/offload_dangling_capture.cpp).
  *
  * **Ordering at shutdown.** The reactor must outlive the work: drain or
  * shut down the pool before destroying the reactors.

@@ -1,5 +1,5 @@
 /**
- * @file destroyedClosure.cpp
+ * @file destroyed_closure.cpp
  * @brief Misuse: a lambda coroutine outliving its closure.
  *
  * A lambda's captures live in the closure object, not in the coroutine frame;

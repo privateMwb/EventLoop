@@ -315,13 +315,14 @@ No baseline snapshot is committed yet. Results depend heavily on the machine, so
 
 ## <a id="fuzzing"></a>🐛 Fuzzing
 
-Two parsers and state machines are fuzzed via
+Two state machines and a parser are fuzzed via
 [ClusterFuzzLite](https://google.github.io/clusterfuzzlite/), under
 AddressSanitizer and UndefinedBehaviorSanitizer. A 5-minute pass runs on
 every PR touching the library, the libraries under it, or the harnesses.
 
 - `fuzz_endpoint` feeds arbitrary bytes to `Endpoint::ipv4()`, `ipv6()` and `fromSockaddr()` and checks that parsing either throws a documented exception or yields an endpoint that formats and re-parses to the same value.
 - `fuzz_timer_queue` drives the timer heap and the timing wheel with the same fuzzer-chosen sequence of inserts, cancels, clock jumps and expiry passes, checks the heap against a simple model after every step, and checks that the wheel never fires a timer early.
+- `fuzz_socket_ops` drives two connected sockets on a fake-clock `Reactor` with a fuzzer-chosen sequence of reads, writes, time limits, mid-suspend task destruction, closes and moves, and checks stream integrity, that time limits are neither early nor missed, that only documented errors occur, and that nothing stays registered at the end.
 
 See [FUZZING.md](FUZZING.md) for running the harnesses locally and
 reproducing a failing input.

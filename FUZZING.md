@@ -6,10 +6,12 @@ under it, plus a longer scheduled batch run every night.
 
 ## What's covered
 
-EventLoop has two places where hostile or unexpected input reaches
+EventLoop has three places where hostile or unexpected input reaches
 correctness-critical code: the text and raw socket addresses `Endpoint`
-parses, and the timer queues the `Reactor` depends on for every timeout.
-There are two harnesses, one for each.
+parses, the timer queues the `Reactor` depends on for every timeout, and
+the socket layer's handling of operations that complete, time out, are
+cancelled or are abandoned in every order. There are three harnesses, one
+for each.
 
 **`fuzz_endpoint.cpp`** feeds `Endpoint` arbitrary bytes. The fuzzer
 picks one of `Endpoint::ipv4()`, `Endpoint::ipv6()` or
@@ -45,16 +47,47 @@ localizes to the exact call that broke one:
 Arm distances span every level of the wheel and go well past the top one;
 clock jumps range from one tick to far beyond any pending deadline.
 
-Both run under AddressSanitizer and UndefinedBehaviorSanitizer, which
+**`fuzz_socket_ops.cpp`** fuzzes the socket layer. The fuzzer's bytes become
+a stream of operations on two connected sockets (a `socketpair`) sharing one
+`Reactor` that runs on a fake clock: start a read, a few partial writes or a
+large `writeAll` (some with a time limit, `.within()`), destroy a task while
+it is suspended, close or half-close either socket, move a socket with
+operations pending on it, advance the clock, run the loop. A second waiter in
+one direction is started on purpose. After every operation it checks that:
+
+- Every byte a reader receives equals the byte at that position in the
+  stream: nothing lost, duplicated, reordered or corrupted. (Not checked
+  once a writer was cancelled mid-write, or two writers overlapped, because
+  the stream's byte positions are then no longer known; the count of bytes
+  received is still bounded by what was ever offered.)
+- A time limit never fires early: an operation that failed with `ETIMEDOUT`
+  had been suspended for at least its limit on the fake clock.
+- A time limit is never missed: no operation is still pending after its
+  limit has passed and the loop has run a pass.
+- The only failures are the documented ones: `ETIMEDOUT`, `ECANCELED`,
+  `EPIPE`/`ECONNRESET`, `EBADF` (the socket was already closed), and
+  `std::logic_error` for rejected misuse.
+- Once every task is destroyed and both sockets are closed, the `Reactor`
+  holds no registrations and no timers: every awaitable deregistered itself.
+
+As with the other harnesses, it was checked that the harness can fail: with
+`Reactor::cancelTimer()` temporarily turned into a no-op, it aborts within
+seconds.
+
+All three run under AddressSanitizer and UndefinedBehaviorSanitizer, which
 additionally catch out-of-range reads on a short `sockaddr`, use-after-free
 in the timer pool, and arithmetic overflow in deadline math.
 
 ## What's deliberately NOT covered yet
 
-- **The `Reactor`, `Socket` and `Task` themselves.** They need file
-  descriptors, threads and coroutine frames, and their races are covered by
-  the randomized timeout/I-O/cancellation test in `tests/` and by the
-  sanitizer CI jobs (ASan, UBSan and TSan), not by byte-driven fuzzing.
+- **Threads.** `fuzz_socket_ops` is single-threaded, so it exercises the
+  lifetime and ordering rules but not races. Cross-thread behaviour
+  (`post()`, `offload()`, `LoopGroup`, closing a socket from another thread)
+  is covered by the randomized timeout/I-O/cancellation test in `tests/` and
+  by the sanitizer CI jobs (ASan, UBSan and TSan), not by byte-driven
+  fuzzing.
+- **`connect()`, `accept()` and TCP.** The harness uses a `socketpair`, so
+  there is no handshake, no listening socket and no network.
 - **Real clocks.** Time in the timer harness is only what the harness says
   it is.
 - **Name resolution.** `Endpoint` accepts numeric addresses only.
@@ -85,7 +118,8 @@ clang++ -std=c++23 -fsanitize=fuzzer,address \
 ```
 
 Add `-fsanitize=fuzzer,undefined` instead to run under UBSan, and swap in
-`fuzz/fuzz_endpoint.cpp` for the other harness. Initialize the submodules
+`fuzz/fuzz_endpoint.cpp` or `fuzz/fuzz_socket_ops.cpp` for the other
+harnesses. Initialize the submodules
 first (`git submodule update --init`), or the `libs/` include directories
 will be empty.
 

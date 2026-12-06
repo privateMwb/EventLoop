@@ -1,7 +1,7 @@
 # ============================================================
 # .github/workflows/cflite_pr.yml
-# Runs a short fuzz pass against fuzz_endpoint and
-# fuzz_timer_queue on every pull request that touches the
+# Runs a short fuzz pass against fuzz_endpoint,
+# fuzz_timer_queue and fuzz_socket_ops on every pull request that touches the
 # library or the libraries it's built on, so a change that
 # breaks a timer-queue invariant or introduces a memory-safety bug
 # fails CI before merge rather than waiting for the next scheduled

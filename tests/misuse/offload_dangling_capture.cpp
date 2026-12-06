@@ -1,5 +1,5 @@
 /**
- * @file offloadDanglingCapture.cpp
+ * @file offload_dangling_capture.cpp
  * @brief Misuse: an offloaded callable that points into the coroutine that was cancelled.
  *
  * Cancelling the awaiting coroutine does not stop the work, so a reference

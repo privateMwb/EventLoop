@@ -1,5 +1,5 @@
 /**
- * @file staleResume.cpp
+ * @file stale_resume.cpp
  * @brief Misuse: resuming a coroutine whose Task was already destroyed.
  *
  * The Task is destroyed while suspended, which frees the frame. The awaitable

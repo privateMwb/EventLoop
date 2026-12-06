@@ -1,5 +1,5 @@
 /**
- * @file danglingView.cpp
+ * @file dangling_view.cpp
  * @brief Misuse: a reference-like parameter that dies before the coroutine reads it.
  *
  * A coroutine copies its parameters into the frame, but a string_view copies

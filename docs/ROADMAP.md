@@ -6,7 +6,7 @@ before it became "DnsLint". Candidates: `EventLoop`, `ReactorPro`,
 
 ## Goal
 
-An async I/O runtime for C++20: an `epoll` reactor, coroutine-based
+An async I/O runtime for C++23: an `epoll` reactor, coroutine-based
 `Task<T>` and awaitables, timers, and a multi-threaded mode with one
 loop per thread. Handler code reads like blocking code
 (`auto n = co_await socket.read(buf);`) but a handful of threads can
@@ -30,6 +30,19 @@ Depends on nothing landing first, but Phase 6 (the `FalconHTTP`
 integration) needs `FalconHTTPBackendRoadmap.md` written
 before it starts. This library is where the runtime gets built, not
 where `FalconHTTP` gets changed.
+
+## Status
+
+| Phase | State |
+|---|---|
+| 0 Scaffold | Done |
+| 1 Reactor | Done |
+| 2 `Task<T>` | Done |
+| 3 Socket awaitables | Done |
+| 4 Timers and cancellation | Done (binary heap; see `Timers.md`) |
+| 5 Multi-threaded | Done (`LoopGroup`, `SO_REUSEPORT`, `offload`) |
+| 6 `FalconHTTP` integration and benchmark | Built and measured in `FalconHTTP` (not part of this repository). Results: `benchmarks/backend/README.md` in that repository |
+| 7 Release polish | Partly done: socket-layer fuzzing, the pitfalls page and the diagrams are in (`FUZZING.md`, `docs/Pitfalls.md`, `docs/Architecture.md`). `io_uring` is not started |
 
 ## Phases
 
@@ -121,9 +134,10 @@ test that connects 10k fake users. Needs WebSocket support in
 - **Coroutine frame allocation** — default heap allocation is simplest;
   `PoolAllocator`-backed frames cut allocator pressure but add
   complexity. Measure first.
-- **Compiler baseline** — C++20 coroutines have uneven quirks across
-  GCC, Clang and MSVC versions. Pick the supported minimums at Phase 0
-  and enforce them in CI.
+- **Compiler baseline** — C++23 coroutines have uneven quirks across
+  GCC, Clang and MSVC versions. Decided: GCC 12+ and Clang 16+ (README).
+  Tested here: GCC 13.3 and Clang 18.1 (the whole suite passes on both);
+  the stated minimums themselves are not tested.
 - **Deployment story** — same "not yet deployed, mechanics only"
   honesty DnsLint's own release notes used. The benchmark needs a Linux
   host, and Vercel can't run it; not solving this prematurely.

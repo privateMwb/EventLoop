@@ -53,6 +53,7 @@
 #include <chrono>       // std::chrono — the fake clock
 #include <cstddef>      // std::size_t, std::byte — sizes and buffers
 #include <cstdint>      // std::uint8_t — fuzzer input
+#include <cstdio>       // std::fprintf — reporting a broken invariant
 #include <cstdlib>      // std::abort — reporting a broken invariant
 #include <memory>       // std::unique_ptr — stable slots for operation results
 #include <span>         // std::span — buffers handed to the awaitables
@@ -71,12 +72,29 @@ using namespace EventLoop;
 using ms = std::chrono::milliseconds;
 using Clock = std::chrono::steady_clock;
 
-// Reports a violated invariant. abort() makes the fuzzer save the input.
-void require(bool condition) {
-    if (!condition) {
-        std::abort();
+// The input being run, kept so a failure can print it: CI logs do not keep the crash file.
+const std::uint8_t* gInput = nullptr;
+std::size_t gInputSize = 0;
+
+// Reports a violated invariant and aborts, so the fuzzer saves the input. The input is also
+// printed as hex, because a CI log may be the only place it survives: turn it back into a file
+// with `xxd -r -p`, then run the fuzzer binary on that file.
+[[noreturn]] void fail(const char* expression, int line) {
+    std::fprintf(stderr, "fuzz_socket_ops: invariant violated at line %d: %s\n", line, expression);
+    std::fprintf(stderr, "fuzz_socket_ops: input (%zu bytes, hex): ", gInputSize);
+    for (std::size_t i = 0; i < gInputSize; ++i) {
+        std::fprintf(stderr, "%02x", gInput[i]);
     }
+    std::fprintf(stderr, "\n");
+    std::abort();
 }
+
+#define REQUIRE(condition)                                                                         \
+    do {                                                                                           \
+        if (!(condition)) {                                                                        \
+            fail(#condition, __LINE__);                                                            \
+        }                                                                                          \
+    } while (false)
 
 // The byte the stream carries at absolute position @p offset.
 constexpr std::byte pattern(std::size_t offset) {
@@ -115,7 +133,7 @@ struct World {
 
     World() {
         int fds[2];
-        require(::socketpair(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0, fds) == 0);
+        REQUIRE(::socketpair(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0, fds) == 0);
         sockets[0] = Socket::adopt(reactor, UniqueFd(fds[0]));
         sockets[1] = Socket::adopt(reactor, UniqueFd(fds[1]));
     }
@@ -129,15 +147,15 @@ Outcome classify(Slot& slot, std::exception_ptr failure, World& world) {
         const int code = error.code().value();
         if (code == ETIMEDOUT) {
             // Never early: it must have been suspended for the whole limit.
-            require(slot.limit.count() > 0);
-            require(world.now - slot.startedAt >= slot.limit);
+            REQUIRE(slot.limit.count() > 0);
+            REQUIRE(world.now - slot.startedAt >= slot.limit);
             return Outcome::TimedOut;
         }
         if (code == ECANCELED) {
             return Outcome::Cancelled;
         }
         // EBADF: the operation was started on a socket that is already closed.
-        require(code == EPIPE || code == ECONNRESET || code == EBADF);
+        REQUIRE(code == EPIPE || code == ECONNRESET || code == EBADF);
         return Outcome::PeerGone;
     } catch (const std::logic_error&) {
         return Outcome::Misuse;
@@ -169,15 +187,15 @@ Task<void> readOnce(World& world, Slot& slot, std::size_t size) {
     }
 
     Stream& s = world.streams[stream];
-    require(got <= size);
+    REQUIRE(got <= size);
     if (s.exact) {
         // Integrity: these bytes sit at positions [received, received + got).
         for (std::size_t i = 0; i < got; ++i) {
-            require(buffer[i] == pattern(s.received + i));
+            REQUIRE(buffer[i] == pattern(s.received + i));
         }
     }
     s.received += got;
-    require(s.received <= s.offered);
+    REQUIRE(s.received <= s.offered);
     slot.outcome = Outcome::Finished;
 }
 
@@ -203,7 +221,7 @@ Task<void> writeChunks(World& world, Slot& slot, std::size_t size, int chunks) {
                 accepted = co_await world.sockets[writer].write(
                     std::span<const std::byte>(data.data(), length));
             }
-            require(accepted <= length);
+            REQUIRE(accepted <= length);
             // write() may be partial: only the accepted prefix is on the stream.
             s.offered = s.offered - length + accepted;
             s.written += accepted;
@@ -249,7 +267,7 @@ Task<void> writeEverything(World& world, Slot& slot, std::size_t size) {
         co_return;
     }
     if (s.exact) {
-        require(s.written == base); // nothing else advanced the offset while this ran
+        REQUIRE(s.written == base); // nothing else advanced the offset while this ran
     }
     s.written += size;
     slot.outcome = Outcome::Finished;
@@ -259,7 +277,16 @@ Task<void> writeEverything(World& world, Slot& slot, std::size_t size) {
 void checkNoMissedLimit(const World& world) {
     for (const Slot* slot : world.taskSlot) {
         if (slot->outcome == Outcome::Pending && slot->limit.count() > 0) {
-            require(world.now - slot->startedAt < slot->limit + ms(1));
+            const auto age = world.now - slot->startedAt;
+            if (!(age < slot->limit + ms(1))) {
+                std::fprintf(stderr,
+                             "fuzz_socket_ops: operation still pending past its limit: %s on "
+                             "socket %d, limit %lld ms, pending for %lld ms\n",
+                             slot->isWrite ? "write" : "read", slot->direction,
+                             static_cast<long long>(slot->limit.count()),
+                             static_cast<long long>(std::chrono::duration_cast<ms>(age).count()));
+            }
+            REQUIRE(age < slot->limit + ms(1));
         }
     }
 }
@@ -300,6 +327,8 @@ void startTask(World& world, Slot& slot, Task<void> task) {
 } // namespace
 
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
+    gInput = data;
+    gInputSize = size;
     World world;
 
     constexpr std::size_t MaxOperations = 200;
@@ -377,7 +406,7 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
     for (int i = 0; i < 8; ++i) {
         (void)world.reactor.runOnce(0);
     }
-    require(world.reactor.size() == 0);
-    require(world.reactor.timerCount() == 0);
+    REQUIRE(world.reactor.size() == 0);
+    REQUIRE(world.reactor.timerCount() == 0);
     return 0;
 }

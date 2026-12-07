@@ -70,6 +70,19 @@ one direction is started on purpose. After every operation it checks that:
 - Once every task is destroyed and both sockets are closed, the `Reactor`
   holds no registrations and no timers: every awaitable deregistered itself.
 
+When an invariant fails, the harness prints which one, the operation involved
+(for a missed time limit: read or write, which socket, the limit and how long
+it had been pending) and the **whole input as hex**. CI logs do not keep the
+crash file, so the log line is enough to reproduce it:
+
+```sh
+echo '<the hex from the log>' | xxd -r -p > crash.bin
+./fuzz_socket_ops crash.bin
+```
+
+The batch and PR fuzzing workflows also upload `out/artifacts` as a
+`fuzz-crashes-<sanitizer>` artifact when the run fails.
+
 As with the other harnesses, it was checked that the harness can fail: with
 `Reactor::cancelTimer()` temporarily turned into a no-op, it aborts within
 seconds.

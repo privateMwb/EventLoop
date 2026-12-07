@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `docs/Pitfalls.md` and `docs/Architecture.md` (diagrams).
 
 ### Fixed
+- `fuzz_socket_ops` reports the violated invariant, the operation and the full
+  input as hex when it fails, and the fuzzing workflows upload the crash
+  directory as an artifact on failure (the crash file was previously lost).
 - `.clusterfuzzlite/build.sh` selected sources with `-path '*/src/*'`, which
   never matches `src/EventLoop/`, and also swept in the submodules' packaging
   smoke tests (each with its own `main()`). The fuzzers could not link; they

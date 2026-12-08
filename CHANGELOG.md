@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `docs/Pitfalls.md` and `docs/Architecture.md` (diagrams).
 
 ### Fixed
+- `fuzz_socket_ops` counted a multi-chunk write's time limit from the task's first
+  start, although every chunk is its own `write()` with its own limit. Found by
+  the first batch run on GitHub; the library behaved correctly. The failing
+  input is kept as a regression seed in `fuzz/corpus/`.
 - `fuzz_socket_ops` reports the violated invariant, the operation and the full
   input as hex when it fails, and the fuzzing workflows upload the crash
   directory as an artifact on failure (the crash file was previously lost).

@@ -83,6 +83,13 @@ echo '<the hex from the log>' | xxd -r -p > crash.bin
 The batch and PR fuzzing workflows also upload `out/artifacts` as a
 `fuzz-crashes-<sanitizer>` artifact when the run fails.
 
+Inputs under `fuzz/corpus/<harness>/` are zipped into each harness's seed
+corpus by `.clusterfuzzlite/build.sh`, so every run starts from them and they
+act as regression tests. `fuzz/corpus/fuzz_socket_ops/multichunk-write-limit.bin`
+is the input from the first real CI failure of this harness, which turned out
+to be a harness mistake (a multi-chunk write's later chunks have their own
+time limits, so the limit must be counted from each chunk's start).
+
 As with the other harnesses, it was checked that the harness can fail: with
 `Reactor::cancelTimer()` temporarily turned into a no-op, it aborts within
 seconds.

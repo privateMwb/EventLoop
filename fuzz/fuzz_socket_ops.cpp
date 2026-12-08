@@ -200,6 +200,7 @@ Task<void> readOnce(World& world, Slot& slot, std::size_t size) {
 }
 
 // A task that writes @p chunks chunks of @p size bytes with write(), counting what was accepted.
+// Every chunk is a separate write() with its own time limit (the task as a whole has none).
 Task<void> writeChunks(World& world, Slot& slot, std::size_t size, int chunks) {
     const int writer = slot.direction;
     Stream& s = world.streams[writer];
@@ -212,6 +213,9 @@ Task<void> writeChunks(World& world, Slot& slot, std::size_t size, int chunks) {
                 data[i] = pattern(s.written + i);
             }
             s.offered += length;
+            // Each chunk is its own operation with its own time limit, counted from when that
+            // chunk starts waiting, not from when the task started.
+            slot.startedAt = world.now;
             std::size_t accepted = 0;
             if (slot.limit.count() > 0) {
                 accepted = co_await world.sockets[writer]

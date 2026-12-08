@@ -48,4 +48,10 @@ for harness in fuzz/fuzz_*.cpp; do
     $LIB_FUZZING_ENGINE \
     -pthread \
     -o "${OUT}/${name}"
+
+  # Inputs kept in fuzz/corpus/<harness>/ seed every run (and replay as regressions):
+  # each is a former failure, or an input that reaches something hard to find.
+  if compgen -G "fuzz/corpus/${name}/*" > /dev/null; then
+    zip -q -j "${OUT}/${name}_seed_corpus.zip" fuzz/corpus/"${name}"/*
+  fi
 done

@@ -1,0 +1,716 @@
+[
+  {
+    "suite": "Reactor Access",
+    "operation": "size",
+    "total_ns": 2655,
+    "iterations": 10000,
+    "ns_per_op": 0.27
+  },
+  {
+    "suite": "Reactor Access",
+    "operation": "size",
+    "total_ns": 30404,
+    "iterations": 100000,
+    "ns_per_op": 0.30
+  },
+  {
+    "suite": "Reactor Access",
+    "operation": "size",
+    "total_ns": 256374,
+    "iterations": 1000000,
+    "ns_per_op": 0.26
+  },
+  {
+    "suite": "Reactor Access",
+    "operation": "timer count",
+    "total_ns": 2627,
+    "iterations": 10000,
+    "ns_per_op": 0.26
+  },
+  {
+    "suite": "Reactor Access",
+    "operation": "timer count",
+    "total_ns": 25693,
+    "iterations": 100000,
+    "ns_per_op": 0.26
+  },
+  {
+    "suite": "Reactor Access",
+    "operation": "timer count",
+    "total_ns": 256391,
+    "iterations": 1000000,
+    "ns_per_op": 0.26
+  },
+  {
+    "suite": "Reactor Access",
+    "operation": "contains",
+    "total_ns": 25691,
+    "iterations": 10000,
+    "ns_per_op": 2.57
+  },
+  {
+    "suite": "Reactor Access",
+    "operation": "contains",
+    "total_ns": 269424,
+    "iterations": 100000,
+    "ns_per_op": 2.69
+  },
+  {
+    "suite": "Reactor Access",
+    "operation": "contains",
+    "total_ns": 2607155,
+    "iterations": 1000000,
+    "ns_per_op": 2.61
+  },
+  {
+    "suite": "Reactor Access",
+    "operation": "now steady",
+    "total_ns": 220517,
+    "iterations": 10000,
+    "ns_per_op": 22.05
+  },
+  {
+    "suite": "Reactor Access",
+    "operation": "now steady",
+    "total_ns": 2243837,
+    "iterations": 100000,
+    "ns_per_op": 22.44
+  },
+  {
+    "suite": "Reactor Access",
+    "operation": "now steady",
+    "total_ns": 22392189,
+    "iterations": 1000000,
+    "ns_per_op": 22.39
+  },
+  {
+    "suite": "Reactor Access",
+    "operation": "now fake",
+    "total_ns": 6074,
+    "iterations": 10000,
+    "ns_per_op": 0.61
+  },
+  {
+    "suite": "Reactor Access",
+    "operation": "now fake",
+    "total_ns": 57757,
+    "iterations": 100000,
+    "ns_per_op": 0.58
+  },
+  {
+    "suite": "Reactor Access",
+    "operation": "now fake",
+    "total_ns": 574086,
+    "iterations": 1000000,
+    "ns_per_op": 0.57
+  },
+  {
+    "suite": "Reactor Access",
+    "operation": "on loop thread",
+    "total_ns": 5330,
+    "iterations": 10000,
+    "ns_per_op": 0.53
+  },
+  {
+    "suite": "Reactor Access",
+    "operation": "on loop thread",
+    "total_ns": 51334,
+    "iterations": 100000,
+    "ns_per_op": 0.51
+  },
+  {
+    "suite": "Reactor Access",
+    "operation": "on loop thread",
+    "total_ns": 517454,
+    "iterations": 1000000,
+    "ns_per_op": 0.52
+  },
+  {
+    "suite": "Reactor Dispatch",
+    "operation": "run once idle",
+    "total_ns": 1542162,
+    "iterations": 10000,
+    "ns_per_op": 154.22
+  },
+  {
+    "suite": "Reactor Dispatch",
+    "operation": "run once idle",
+    "total_ns": 15790573,
+    "iterations": 100000,
+    "ns_per_op": 157.91
+  },
+  {
+    "suite": "Reactor Dispatch",
+    "operation": "run once idle",
+    "total_ns": 153264743,
+    "iterations": 1000000,
+    "ns_per_op": 153.26
+  },
+  {
+    "suite": "Reactor Dispatch",
+    "operation": "dispatch event",
+    "total_ns": 7400064,
+    "iterations": 10000,
+    "ns_per_op": 740.01
+  },
+  {
+    "suite": "Reactor Dispatch",
+    "operation": "dispatch event",
+    "total_ns": 74067096,
+    "iterations": 100000,
+    "ns_per_op": 740.67
+  },
+  {
+    "suite": "Reactor Dispatch",
+    "operation": "dispatch event",
+    "total_ns": 740515173,
+    "iterations": 1000000,
+    "ns_per_op": 740.52
+  },
+  {
+    "suite": "Reactor Dispatch",
+    "operation": "dispatch defer",
+    "total_ns": 1548724,
+    "iterations": 10000,
+    "ns_per_op": 154.87
+  },
+  {
+    "suite": "Reactor Dispatch",
+    "operation": "dispatch defer",
+    "total_ns": 15386271,
+    "iterations": 100000,
+    "ns_per_op": 153.86
+  },
+  {
+    "suite": "Reactor Dispatch",
+    "operation": "dispatch defer",
+    "total_ns": 153846224,
+    "iterations": 1000000,
+    "ns_per_op": 153.85
+  },
+  {
+    "suite": "Reactor Dispatch",
+    "operation": "dispatch post",
+    "total_ns": 5838713,
+    "iterations": 10000,
+    "ns_per_op": 583.87
+  },
+  {
+    "suite": "Reactor Dispatch",
+    "operation": "dispatch post",
+    "total_ns": 58068939,
+    "iterations": 100000,
+    "ns_per_op": 580.69
+  },
+  {
+    "suite": "Reactor Dispatch",
+    "operation": "dispatch post",
+    "total_ns": 580430141,
+    "iterations": 1000000,
+    "ns_per_op": 580.43
+  },
+  {
+    "suite": "Reactor Dispatch",
+    "operation": "dispatch timer",
+    "total_ns": 1563585,
+    "iterations": 10000,
+    "ns_per_op": 156.36
+  },
+  {
+    "suite": "Reactor Dispatch",
+    "operation": "dispatch timer",
+    "total_ns": 15414656,
+    "iterations": 100000,
+    "ns_per_op": 154.15
+  },
+  {
+    "suite": "Reactor Dispatch",
+    "operation": "dispatch timer",
+    "total_ns": 154109498,
+    "iterations": 1000000,
+    "ns_per_op": 154.11
+  },
+  {
+    "suite": "Task Ops",
+    "operation": "create start",
+    "total_ns": 104546,
+    "iterations": 10000,
+    "ns_per_op": 10.45
+  },
+  {
+    "suite": "Task Ops",
+    "operation": "create start",
+    "total_ns": 1073641,
+    "iterations": 100000,
+    "ns_per_op": 10.74
+  },
+  {
+    "suite": "Task Ops",
+    "operation": "create start",
+    "total_ns": 10850670,
+    "iterations": 1000000,
+    "ns_per_op": 10.85
+  },
+  {
+    "suite": "Task Ops",
+    "operation": "await child",
+    "total_ns": 259238,
+    "iterations": 10000,
+    "ns_per_op": 25.92
+  },
+  {
+    "suite": "Task Ops",
+    "operation": "await child",
+    "total_ns": 2508955,
+    "iterations": 100000,
+    "ns_per_op": 25.09
+  },
+  {
+    "suite": "Task Ops",
+    "operation": "await child",
+    "total_ns": 25733414,
+    "iterations": 1000000,
+    "ns_per_op": 25.73
+  },
+  {
+    "suite": "Task Ops",
+    "operation": "await chain",
+    "total_ns": 388648,
+    "iterations": 10000,
+    "ns_per_op": 38.86
+  },
+  {
+    "suite": "Task Ops",
+    "operation": "await chain",
+    "total_ns": 3871276,
+    "iterations": 100000,
+    "ns_per_op": 38.71
+  },
+  {
+    "suite": "Task Ops",
+    "operation": "await chain",
+    "total_ns": 38458204,
+    "iterations": 1000000,
+    "ns_per_op": 38.46
+  },
+  {
+    "suite": "Timer Next",
+    "operation": "next 10K pending",
+    "total_ns": 24476,
+    "iterations": 10000,
+    "ns_per_op": 2.45
+  },
+  {
+    "suite": "Timer Next",
+    "operation": "next 10K pending",
+    "total_ns": 262479,
+    "iterations": 100000,
+    "ns_per_op": 2.62
+  },
+  {
+    "suite": "Timer Next",
+    "operation": "next 10K pending",
+    "total_ns": 2928461,
+    "iterations": 1000000,
+    "ns_per_op": 2.93
+  },
+  {
+    "suite": "Timer Next",
+    "operation": "next 100K pending",
+    "total_ns": 24460,
+    "iterations": 10000,
+    "ns_per_op": 2.45
+  },
+  {
+    "suite": "Timer Next",
+    "operation": "next 100K pending",
+    "total_ns": 243598,
+    "iterations": 100000,
+    "ns_per_op": 2.44
+  },
+  {
+    "suite": "Timer Next",
+    "operation": "next 100K pending",
+    "total_ns": 2459723,
+    "iterations": 1000000,
+    "ns_per_op": 2.46
+  },
+  {
+    "suite": "Reactor Lifetime",
+    "operation": "construct destroy",
+    "total_ns": 16803005,
+    "iterations": 10000,
+    "ns_per_op": 1680.30
+  },
+  {
+    "suite": "Reactor Lifetime",
+    "operation": "construct destroy",
+    "total_ns": 165940407,
+    "iterations": 100000,
+    "ns_per_op": 1659.40
+  },
+  {
+    "suite": "Reactor Lifetime",
+    "operation": "construct destroy",
+    "total_ns": 1650093304,
+    "iterations": 1000000,
+    "ns_per_op": 1650.09
+  },
+  {
+    "suite": "Reactor Lifetime",
+    "operation": "socket pair",
+    "total_ns": 42368810,
+    "iterations": 10000,
+    "ns_per_op": 4236.88
+  },
+  {
+    "suite": "Reactor Lifetime",
+    "operation": "socket pair",
+    "total_ns": 415743504,
+    "iterations": 100000,
+    "ns_per_op": 4157.44
+  },
+  {
+    "suite": "Reactor Lifetime",
+    "operation": "socket pair",
+    "total_ns": 4157177905,
+    "iterations": 1000000,
+    "ns_per_op": 4157.18
+  },
+  {
+    "suite": "Reactor Lifetime",
+    "operation": "timer arm cancel",
+    "total_ns": 367755,
+    "iterations": 10000,
+    "ns_per_op": 36.78
+  },
+  {
+    "suite": "Reactor Lifetime",
+    "operation": "timer arm cancel",
+    "total_ns": 3881533,
+    "iterations": 100000,
+    "ns_per_op": 38.82
+  },
+  {
+    "suite": "Reactor Lifetime",
+    "operation": "timer arm cancel",
+    "total_ns": 36716943,
+    "iterations": 1000000,
+    "ns_per_op": 36.72
+  },
+  {
+    "suite": "Fd Scaling",
+    "operation": "dispatch 1 fd",
+    "total_ns": 7405561,
+    "iterations": 10000,
+    "ns_per_op": 740.56
+  },
+  {
+    "suite": "Fd Scaling",
+    "operation": "dispatch 1 fd",
+    "total_ns": 74127197,
+    "iterations": 100000,
+    "ns_per_op": 741.27
+  },
+  {
+    "suite": "Fd Scaling",
+    "operation": "dispatch 1 fd",
+    "total_ns": 740488206,
+    "iterations": 1000000,
+    "ns_per_op": 740.49
+  },
+  {
+    "suite": "Fd Scaling",
+    "operation": "dispatch 10 fds",
+    "total_ns": 7437530,
+    "iterations": 10000,
+    "ns_per_op": 743.75
+  },
+  {
+    "suite": "Fd Scaling",
+    "operation": "dispatch 10 fds",
+    "total_ns": 74088614,
+    "iterations": 100000,
+    "ns_per_op": 740.89
+  },
+  {
+    "suite": "Fd Scaling",
+    "operation": "dispatch 10 fds",
+    "total_ns": 740624493,
+    "iterations": 1000000,
+    "ns_per_op": 740.62
+  },
+  {
+    "suite": "Fd Scaling",
+    "operation": "dispatch 100 fds",
+    "total_ns": 7415345,
+    "iterations": 10000,
+    "ns_per_op": 741.53
+  },
+  {
+    "suite": "Fd Scaling",
+    "operation": "dispatch 100 fds",
+    "total_ns": 74399948,
+    "iterations": 100000,
+    "ns_per_op": 744.00
+  },
+  {
+    "suite": "Fd Scaling",
+    "operation": "dispatch 100 fds",
+    "total_ns": 738725787,
+    "iterations": 1000000,
+    "ns_per_op": 738.73
+  },
+  {
+    "suite": "Timer Churn",
+    "operation": "churn 1K live",
+    "total_ns": 187922,
+    "iterations": 10000,
+    "ns_per_op": 18.79
+  },
+  {
+    "suite": "Timer Churn",
+    "operation": "churn 1K live",
+    "total_ns": 2762095,
+    "iterations": 100000,
+    "ns_per_op": 27.62
+  },
+  {
+    "suite": "Timer Churn",
+    "operation": "churn 1K live",
+    "total_ns": 20715926,
+    "iterations": 1000000,
+    "ns_per_op": 20.72
+  },
+  {
+    "suite": "Timer Churn",
+    "operation": "churn 10K live",
+    "total_ns": 577579,
+    "iterations": 10000,
+    "ns_per_op": 57.76
+  },
+  {
+    "suite": "Timer Churn",
+    "operation": "churn 10K live",
+    "total_ns": 2378695,
+    "iterations": 100000,
+    "ns_per_op": 23.79
+  },
+  {
+    "suite": "Timer Churn",
+    "operation": "churn 10K live",
+    "total_ns": 22832579,
+    "iterations": 1000000,
+    "ns_per_op": 22.83
+  },
+  {
+    "suite": "Timer Churn",
+    "operation": "churn 100K live",
+    "total_ns": 1205456,
+    "iterations": 10000,
+    "ns_per_op": 120.55
+  },
+  {
+    "suite": "Timer Churn",
+    "operation": "churn 100K live",
+    "total_ns": 7250802,
+    "iterations": 100000,
+    "ns_per_op": 72.51
+  },
+  {
+    "suite": "Timer Churn",
+    "operation": "churn 100K live",
+    "total_ns": 55085007,
+    "iterations": 1000000,
+    "ns_per_op": 55.09
+  },
+  {
+    "suite": "Timer Rolling",
+    "operation": "rolling 1K live",
+    "total_ns": 451509,
+    "iterations": 10000,
+    "ns_per_op": 45.15
+  },
+  {
+    "suite": "Timer Rolling",
+    "operation": "rolling 1K live",
+    "total_ns": 4598449,
+    "iterations": 100000,
+    "ns_per_op": 45.98
+  },
+  {
+    "suite": "Timer Rolling",
+    "operation": "rolling 1K live",
+    "total_ns": 45553125,
+    "iterations": 1000000,
+    "ns_per_op": 45.55
+  },
+  {
+    "suite": "Timer Rolling",
+    "operation": "rolling 10K live",
+    "total_ns": 764153,
+    "iterations": 10000,
+    "ns_per_op": 76.42
+  },
+  {
+    "suite": "Timer Rolling",
+    "operation": "rolling 10K live",
+    "total_ns": 5607823,
+    "iterations": 100000,
+    "ns_per_op": 56.08
+  },
+  {
+    "suite": "Timer Rolling",
+    "operation": "rolling 10K live",
+    "total_ns": 55927000,
+    "iterations": 1000000,
+    "ns_per_op": 55.93
+  },
+  {
+    "suite": "Timer Rolling",
+    "operation": "rolling 100K live",
+    "total_ns": 1475244,
+    "iterations": 10000,
+    "ns_per_op": 147.52
+  },
+  {
+    "suite": "Timer Rolling",
+    "operation": "rolling 100K live",
+    "total_ns": 11215843,
+    "iterations": 100000,
+    "ns_per_op": 112.16
+  },
+  {
+    "suite": "Timer Rolling",
+    "operation": "rolling 100K live",
+    "total_ns": 96843277,
+    "iterations": 1000000,
+    "ns_per_op": 96.84
+  },
+  {
+    "suite": "Endpoint Parse",
+    "operation": "parse ipv4",
+    "total_ns": 346653,
+    "iterations": 10000,
+    "ns_per_op": 34.67
+  },
+  {
+    "suite": "Endpoint Parse",
+    "operation": "parse ipv4",
+    "total_ns": 3580320,
+    "iterations": 100000,
+    "ns_per_op": 35.80
+  },
+  {
+    "suite": "Endpoint Parse",
+    "operation": "parse ipv4",
+    "total_ns": 34383470,
+    "iterations": 1000000,
+    "ns_per_op": 34.38
+  },
+  {
+    "suite": "Endpoint Parse",
+    "operation": "parse ipv6",
+    "total_ns": 646289,
+    "iterations": 10000,
+    "ns_per_op": 64.63
+  },
+  {
+    "suite": "Endpoint Parse",
+    "operation": "parse ipv6",
+    "total_ns": 6387741,
+    "iterations": 100000,
+    "ns_per_op": 63.88
+  },
+  {
+    "suite": "Endpoint Parse",
+    "operation": "parse ipv6",
+    "total_ns": 62847485,
+    "iterations": 1000000,
+    "ns_per_op": 62.85
+  },
+  {
+    "suite": "Endpoint Parse",
+    "operation": "loopback",
+    "total_ns": 304337,
+    "iterations": 10000,
+    "ns_per_op": 30.43
+  },
+  {
+    "suite": "Endpoint Parse",
+    "operation": "loopback",
+    "total_ns": 3086188,
+    "iterations": 100000,
+    "ns_per_op": 30.86
+  },
+  {
+    "suite": "Endpoint Parse",
+    "operation": "loopback",
+    "total_ns": 30864324,
+    "iterations": 1000000,
+    "ns_per_op": 30.86
+  },
+  {
+    "suite": "Endpoint Parse",
+    "operation": "to string",
+    "total_ns": 348203,
+    "iterations": 10000,
+    "ns_per_op": 34.82
+  },
+  {
+    "suite": "Endpoint Parse",
+    "operation": "to string",
+    "total_ns": 3522941,
+    "iterations": 100000,
+    "ns_per_op": 35.23
+  },
+  {
+    "suite": "Endpoint Parse",
+    "operation": "to string",
+    "total_ns": 35324700,
+    "iterations": 1000000,
+    "ns_per_op": 35.32
+  },
+  {
+    "suite": "Sleep Resume",
+    "operation": "sleep resume",
+    "total_ns": 1739072,
+    "iterations": 10000,
+    "ns_per_op": 173.91
+  },
+  {
+    "suite": "Sleep Resume",
+    "operation": "sleep resume",
+    "total_ns": 17327170,
+    "iterations": 100000,
+    "ns_per_op": 173.27
+  },
+  {
+    "suite": "Sleep Resume",
+    "operation": "sleep resume",
+    "total_ns": 172842242,
+    "iterations": 1000000,
+    "ns_per_op": 172.84
+  },
+  {
+    "suite": "Sleep Resume",
+    "operation": "sleep overdue",
+    "total_ns": 129119,
+    "iterations": 10000,
+    "ns_per_op": 12.91
+  },
+  {
+    "suite": "Sleep Resume",
+    "operation": "sleep overdue",
+    "total_ns": 1345507,
+    "iterations": 100000,
+    "ns_per_op": 13.46
+  },
+  {
+    "suite": "Sleep Resume",
+    "operation": "sleep overdue",
+    "total_ns": 13146837,
+    "iterations": 1000000,
+    "ns_per_op": 13.15
+  }
+]

@@ -9,7 +9,7 @@ against it first, as the roadmap asked.
 
 ### The rule, written before the first run
 
-It is at the top of `benchmarks/custom/suite/scaling/timerChurn.cpp`:
+It is at the top of `benchmarks/custom/suite/scaling/timer_churn.cpp`:
 
 > The wheel replaces the heap only if (a) churn at 100K live timers is at
 > least **2.0x** faster than the heap, **and** (b) no churn or rolling case at
@@ -56,7 +56,7 @@ on random nodes, which is why the wheel's relative lead shrinks there.
   `-DBUILD_BENCHMARKS=ON` on the target before trusting either.
 - Fake time: nothing is actually slept. Insert, cancel and expiry costs only.
 - **Revisit** if Phase 6's benchmark shows timer cost in a profile. The wheel
-  stays under test (`tests/custom/suite/unit/timerQueues.cpp` runs every
+  stays under test (`tests/custom/suite/unit/timer_queues.cpp` runs every
   scenario on both, plus a randomized comparison against a model), so
   switching is a one-line change in `Reactor.h`.
 
@@ -140,7 +140,7 @@ callbacks only run from the reactor loop, never while a coroutine executes
 
 These decide who wins when several things become true in the same
 millisecond. They are checked by a randomized test that predicts the exact
-outcome of 480 racing reads (`regression/timeoutRaces.cpp`), and that test
+outcome of 480 racing reads (`regression/timeout_races.cpp`), and that test
 fails when the reactor runs timers before I/O.
 
 1. A cancellation applied before a loop iteration beats everything in it.

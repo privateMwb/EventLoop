@@ -51,7 +51,7 @@ auto t = firstChar(std::string(200, 'x'), gate);   // temporary dies here
 
 **Rule:** take owning types by value in a coroutine (`std::string`, not
 `std::string_view` or `const std::string&`). Demonstrated by
-`tests/misuse/danglingView.cpp`.
+`tests/misuse/dangling_view.cpp`.
 
 ## 3b. Lambda coroutines keep their captures in the closure, not the frame
 
@@ -61,7 +61,7 @@ captures.
 
 **Rule:** never `co_await` inside a lambda coroutine whose closure may die
 first (a temporary, a moved-from object). Pass state as parameters instead.
-Demonstrated by `tests/misuse/destroyedClosure.cpp`.
+Demonstrated by `tests/misuse/destroyed_closure.cpp`.
 
 ## 4. Results and exceptions
 
@@ -87,9 +87,9 @@ the frame is destroyed. On destruction, in order:
 3. a child `Task` being awaited is destroyed the same way, recursively.
 
 An awaitable that skips step 2 leaves a dangling handle; resuming it later
-resumes freed memory. Demonstrated by `tests/misuse/staleResume.cpp`. The
+resumes freed memory. Demonstrated by `tests/misuse/stale_resume.cpp`. The
 well-behaved version (`Gate`) and a real `Reactor` awaiter are exercised in
-`tests/custom/suite/lifecycle/taskLifetime.cpp`.
+`tests/custom/suite/lifecycle/task_lifetime.cpp`.
 
 `Task::cancel()` is this destruction under a clearer name (see rule 10).
 
@@ -113,6 +113,11 @@ be resumed on a different thread from the one that started it (that is how
 happens-before edge with the thread that registered the handle, for example a
 mutex or the reactor's own queue.
 
+A task driven by a `Reactor` is different: it belongs to that reactor's loop
+thread and is only ever resumed there (by I/O, a timer, or `offload`'s
+completion). Anything that needs to reach it from another thread goes through
+`Reactor::post()`. See `Threading.md`.
+
 ## 8. Stack depth and symmetric transfer
 
 Awaiting a child and returning to the parent use symmetric transfer, so a
@@ -120,8 +125,11 @@ chain of awaits does not grow the stack. **GCC only guarantees the tail call
 when optimising (-O2 and up).** In a GCC Debug or -O1 build, a chain of
 roughly 100,000 nested awaits overflows an 8 MiB stack; the test suite keeps
 its always-on depth at 10,000 and checks the flat-stack property with 200,000
-only in `NDEBUG` builds. Clang is expected to honour it at any level, but
-that is not yet verified here.
+only in `NDEBUG` builds.
+
+Checked with a chain of 200,000 nested awaits on an 8 MiB stack: GCC 13.3
+overflows at `-O0` and `-O1` and is flat at `-O2`; **Clang 18.1 is flat at
+`-O0`, `-O1` and `-O2`.** Other Clang versions are not tested here.
 
 ## 9. Sockets
 

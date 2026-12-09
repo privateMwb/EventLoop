@@ -3,7 +3,7 @@
  *
  * @date            2026-11-23
  *
- * @version         0.1.0
+ * @version         1.0.0
  *
  * @copyright       Copyright (c) 2026 privateMwb
  *                  All rights reserved.
@@ -20,6 +20,8 @@
 #include <EventLoop/Endpoint.h>  // Endpoint — IPv4/IPv6 address and port
 #include <EventLoop/Event.h>   // Event — readiness flags
 #include <EventLoop/Fd.h>      // UniqueFd, setNonBlocking — descriptor ownership
+#include <EventLoop/LoopGroup.h> // LoopGroup — one loop per thread
+#include <EventLoop/Offload.h>   // offload — blocking work on a ThreadPoolPro pool
 #include <EventLoop/Reactor.h> // Reactor — the epoll reactor
 #include <EventLoop/Sleep.h>   // sleepFor, sleepUntil — awaitable delays
 #include <EventLoop/Socket.h>  // Socket — awaitable stream socket

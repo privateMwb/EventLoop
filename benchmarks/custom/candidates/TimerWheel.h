@@ -3,7 +3,7 @@
  *
  * @date            2026-11-24
  *
- * @version         0.1.0
+ * @version         1.0.0
  *
  * @copyright       Copyright (c) 2026 privateMwb
  *                  All rights reserved.
@@ -45,7 +45,7 @@ namespace EventLoop::detail {
  * so a timer never fires early and may fire up to one tick late.
  *
  * Same interface as TimerHeap. **Not used by the library**: it lost the
- * benchmark in benchmarks/custom/suite/scaling/timerChurn.cpp against the
+ * benchmark in benchmarks/custom/suite/scaling/timer_churn.cpp against the
  * rule recorded there (see docs/Timers.md). It stays tested and benchmarked
  * so the decision can be revisited with data.
  */

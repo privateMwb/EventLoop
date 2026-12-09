@@ -11,16 +11,13 @@
 #   5. Installation
 #   6. Packaging
 #
-# Retargeting after the name is picked: change only the name passed to
-# project() below, and rename the src/<name> and include/<name>
-# directories plus cmake/<name>Config.cmake.in to match.
 # ============================================================
 
 cmake_minimum_required(VERSION 3.20)
 
 project(
     EventLoop
-    VERSION 0.1.0
+    VERSION 1.0.0
     LANGUAGES CXX
 )
 
@@ -117,8 +114,9 @@ target_link_libraries(${PROJECT_NAME} PUBLIC Threads::Threads)
 # ============================================================================
 
 option(BUILD_TESTS "Build the test suite" ON)
-option(BUILD_EXAMPLES "Build the examples" ON)
-option(BUILD_BENCHMARKS "Build the benchmark suite" OFF)
+option(BUILD_BENCHMARKS "Build the benchmark suite" ON)
+option(BUILD_REGRESSION "Build the regression test" ON)
+option(BUILD_EXAMPLES "Build the examples suite" ON)
 option(BUILD_MISUSE_TESTS "Build the ASan lifetime-misuse programs (needs AddressSanitizer)" OFF)
 
 enable_testing()
@@ -127,12 +125,16 @@ if(BUILD_TESTS)
     add_subdirectory(tests tests_build)
 endif()
 
-if(BUILD_EXAMPLES)
-    add_subdirectory(examples examples_build)
-endif()
-
 if(BUILD_BENCHMARKS)
     add_subdirectory(benchmarks benchmarks_build)
+endif()
+
+if(BUILD_REGRESSION)
+    add_subdirectory(regression regression_build)
+endif()
+
+if(BUILD_EXAMPLES)
+    add_subdirectory(examples examples_build)
 endif()
 
 # ============================================================================
@@ -153,6 +155,14 @@ install(
 )
 
 install(DIRECTORY include/ DESTINATION include)
+
+# EventLoop's public headers include the submodules' headers (e.g.
+# <FunctionPro/MoveOnlyFunction.h>, <ThreadPoolPro/ThreadPool.h>), so install
+# them into the same include/ tree. Without this an installed package found
+# via find_package(EventLoop CONFIG) fails with "No such file or directory".
+foreach(dir ${INTERNAL_LIB_INCLUDE_DIRS})
+    install(DIRECTORY "${dir}/" DESTINATION include)
+endforeach()
 
 # ============================================================================
 # Packaging

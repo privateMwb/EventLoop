@@ -20,6 +20,9 @@ CMakeUserPresets.json
 # wherever the binary is run from. The two negations keep the actual
 # harness sources under fuzz/ tracked.
 fuzz_*
+# ...but not the seed inputs kept under fuzz/corpus/<harness>/ (a harness name starts with fuzz_).
+!fuzz/corpus/fuzz_*
+!fuzz/corpus/fuzz_*/**
 !fuzz_*.cpp
 !fuzz_*.h
 crash-*

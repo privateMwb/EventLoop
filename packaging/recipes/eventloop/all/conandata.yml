@@ -1,0 +1,4 @@
+sources:
+  "1.0.0":
+    url: "https://github.com/privateMwb/EventLoop.git"
+    commit: "cdabd9d6ef8d36ac68f4ab84effaaa0f7dfa2d97"

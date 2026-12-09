@@ -10,10 +10,7 @@
 #include <PoolPro/Pool.h>                    // PoolPro::Pool — submodule link check
 #include <ThreadPoolPro/ThreadPool.h>        // ThreadPoolPro::ThreadPool — submodule link check
 
-#include <common/gate.h>              // Gate — hand-driven awaitable
-#include <common/manualClock.h>        // ManualClock — test-controlled time
-
-#include "fixtures.h"   // Pipe, makePipe, writeByte, drain — descriptor fixtures
+#include "reference.h"  // Pipe, Gate, ManualClock, LoopThread — shared test doubles
 #include "helpers.h"    // output formatting & printing helpers
 #include "macros.h"     // RUN/CHK/CHK_THROWS, REGISTER_TEST_SUITE()
 #include "registry.h"   // TestSuite, TestRegistrar, test_registry()

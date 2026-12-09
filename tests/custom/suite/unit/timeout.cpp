@@ -11,7 +11,7 @@
 #include <support/framework.h>
 
 // clang-format off
-#include <common/echoHarness.h> // echo::pumpUntil — test driving helper
+#include <support/echo_harness.h> // echo::pumpUntil — test driving helper
 
 #include <array>                // std::array — read buffer
 #include <cstddef>              // std::byte — buffer element

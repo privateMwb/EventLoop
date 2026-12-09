@@ -247,6 +247,40 @@ inline std::string padCell(const std::string& s, int width) {
     return w >= width ? s : s + std::string(static_cast<std::size_t>(width - w), ' ');
 }
 
+// Truncates a string to at most `width` visible columns, replacing
+// the tail with a single-column ellipsis ("…") when it doesn't fit.
+// padCell() only ever pads short content out to width — it never
+// shortens content that's already too wide, so a long benchmark or
+// suite name would otherwise spill past its cell and shove every
+// border/column to its right out of alignment. Walks codepoints (not
+// bytes) so a multi-byte character never gets cut in half. Mirrors
+// the regression tool's own truncateCell(), just built on this file's
+// visualWidth() instead of displayWidth().
+inline std::string truncateCell(const std::string& s, int width) {
+    if (width <= 0)
+        return "";
+    if (visualWidth(s) <= width)
+        return s;
+    if (width == 1)
+        return "…";
+
+    std::string out;
+    int cols = 0;
+    for (std::size_t i = 0; i < s.size();) {
+        const unsigned char c = s[i];
+        const std::size_t len = (c & 0x80) == 0      ? 1
+                                : (c & 0xE0) == 0xC0 ? 2
+                                : (c & 0xF0) == 0xE0 ? 3
+                                                     : 4;
+        if (cols >= width - 1)
+            break;
+        out += s.substr(i, len);
+        ++cols;
+        i += len;
+    }
+    return out + "…";
+}
+
 // Draws one border row (top/mid/bottom) across the given column widths.
 inline void drawBorder(const char* left, const char* mid, const char* right,
                        std::initializer_list<int> widths) {
@@ -290,7 +324,7 @@ inline void setHeader(std::string_view header) {
 
     // clang-format off
     std::cout << GRAY << V << RESET
-              << BOLD << CYAN << padCell(" " + prettify(header), TEST_W) << RESET
+              << BOLD << CYAN << padCell(" " + truncateCell(prettify(header), TEST_W - 1), TEST_W) << RESET
               << GRAY << V << RESET
               << BOLD << CYAN << padCell(" Iteration", ITER_W) << RESET
               << GRAY << V << RESET
@@ -322,7 +356,7 @@ inline void setSoloHeader(std::string_view header) {
 
     // clang-format off
     std::cout << GRAY << V << RESET
-              << BOLD << CYAN << padCell(" " + prettify(header), TEST_W) << RESET
+              << BOLD << CYAN << padCell(" " + truncateCell(prettify(header), TEST_W - 1), TEST_W) << RESET
               << GRAY << V << RESET
               << BOLD << CYAN << padCell(" Iteration", ITER_W) << RESET
               << GRAY << V << RESET
@@ -406,7 +440,7 @@ inline void printSoloRow(std::string_view name, std::string_view iteration, nano
 
     // clang-format off
     std::cout << GRAY << V << RESET
-              << padCell(" " + prettify(name), TEST_W)
+              << padCell(" " + truncateCell(prettify(name), TEST_W - 1), TEST_W)
               << GRAY << V << RESET
               << padCell(" " + std::string(iteration), ITER_W)
               << GRAY << V << RESET
@@ -462,7 +496,7 @@ inline void printComparisonRow(std::string_view name, std::string_view iteration
 
     // clang-format off
     std::cout << GRAY << V << RESET
-              << padCell(" " + prettify(name), TEST_W)
+              << padCell(" " + truncateCell(prettify(name), TEST_W - 1), TEST_W)
               << GRAY << V << RESET
               << padCell(" " + std::string(iteration), ITER_W)
               << GRAY << V << RESET

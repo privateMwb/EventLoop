@@ -10,7 +10,7 @@
 #include <support/framework.h>
 
 // clang-format off
-#include <common/echoHarness.h> // echo::pumpUntil, echo::makePayload — test driving helpers
+#include <support/echo_harness.h> // echo::pumpUntil, echo::makePayload — test driving helpers
 
 #include <array>                // std::array — read buffers
 #include <cstddef>              // std::byte — buffer element type

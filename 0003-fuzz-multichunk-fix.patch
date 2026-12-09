@@ -1,0 +1,114 @@
+From a6505cf1c4e7d2417c462e225df3188e85ac332d Mon Sep 17 00:00:00 2001
+From: privateMwb <noreply@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 06:48:34 +0000
+Subject: [PATCH] fuzz_socket_ops: count each write chunk's limit from its own
+ start; keep the CI failure as a seed
+
+---
+ .clusterfuzzlite/build.sh                         |   6 ++++++
+ .gitignore                                        |   3 +++
+ CHANGELOG.md                                      |   4 ++++
+ FUZZING.md                                        |   7 +++++++
+ .../fuzz_socket_ops/multichunk-write-limit.bin    | Bin 0 -> 354 bytes
+ fuzz/fuzz_socket_ops.cpp                          |   4 ++++
+ 6 files changed, 24 insertions(+)
+ create mode 100644 fuzz/corpus/fuzz_socket_ops/multichunk-write-limit.bin
+
+diff --git a/.clusterfuzzlite/build.sh b/.clusterfuzzlite/build.sh
+index b27951b..edd01bf 100755
+--- a/.clusterfuzzlite/build.sh
++++ b/.clusterfuzzlite/build.sh
+@@ -48,4 +48,10 @@ for harness in fuzz/fuzz_*.cpp; do
+     $LIB_FUZZING_ENGINE \
+     -pthread \
+     -o "${OUT}/${name}"
++
++  # Inputs kept in fuzz/corpus/<harness>/ seed every run (and replay as regressions):
++  # each is a former failure, or an input that reaches something hard to find.
++  if compgen -G "fuzz/corpus/${name}/*" > /dev/null; then
++    zip -q -j "${OUT}/${name}_seed_corpus.zip" fuzz/corpus/"${name}"/*
++  fi
+ done
+diff --git a/.gitignore b/.gitignore
+index 03a952c..f2fa799 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -20,6 +20,9 @@ CMakeUserPresets.json
+ # wherever the binary is run from. The two negations keep the actual
+ # harness sources under fuzz/ tracked.
+ fuzz_*
++# ...but not the seed inputs kept under fuzz/corpus/<harness>/ (a harness name starts with fuzz_).
++!fuzz/corpus/fuzz_*
++!fuzz/corpus/fuzz_*/**
+ !fuzz_*.cpp
+ !fuzz_*.h
+ crash-*
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 03854d5..c1ec136 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
+ - `docs/Pitfalls.md` and `docs/Architecture.md` (diagrams).
+ 
+ ### Fixed
++- `fuzz_socket_ops` counted a multi-chunk write's time limit from the task's first
++  start, although every chunk is its own `write()` with its own limit. Found by
++  the first batch run on GitHub; the library behaved correctly. The failing
++  input is kept as a regression seed in `fuzz/corpus/`.
+ - `fuzz_socket_ops` reports the violated invariant, the operation and the full
+   input as hex when it fails, and the fuzzing workflows upload the crash
+   directory as an artifact on failure (the crash file was previously lost).
+diff --git a/FUZZING.md b/FUZZING.md
+index c3e5965..795fa62 100644
+--- a/FUZZING.md
++++ b/FUZZING.md
+@@ -83,6 +83,13 @@ echo '<the hex from the log>' | xxd -r -p > crash.bin
+ The batch and PR fuzzing workflows also upload `out/artifacts` as a
+ `fuzz-crashes-<sanitizer>` artifact when the run fails.
+ 
++Inputs under `fuzz/corpus/<harness>/` are zipped into each harness's seed
++corpus by `.clusterfuzzlite/build.sh`, so every run starts from them and they
++act as regression tests. `fuzz/corpus/fuzz_socket_ops/multichunk-write-limit.bin`
++is the input from the first real CI failure of this harness, which turned out
++to be a harness mistake (a multi-chunk write's later chunks have their own
++time limits, so the limit must be counted from each chunk's start).
++
+ As with the other harnesses, it was checked that the harness can fail: with
+ `Reactor::cancelTimer()` temporarily turned into a no-op, it aborts within
+ seconds.
+diff --git a/fuzz/corpus/fuzz_socket_ops/multichunk-write-limit.bin b/fuzz/corpus/fuzz_socket_ops/multichunk-write-limit.bin
+new file mode 100644
+index 0000000000000000000000000000000000000000..680b6f4336f62645e501151eda3f6108c2633cbd
+GIT binary patch
+literal 354
+zcmdO7<e5%2um}yLBS12U`4kQqU_c$lz)FM6bAtl`s2aEch+&_O!X?D9Ff}zY20Epj
+TkaPY60VH4+k{>=?bzEEkkO-4f
+
+literal 0
+HcmV?d00001
+
+diff --git a/fuzz/fuzz_socket_ops.cpp b/fuzz/fuzz_socket_ops.cpp
+index f7b63a0..9139020 100644
+--- a/fuzz/fuzz_socket_ops.cpp
++++ b/fuzz/fuzz_socket_ops.cpp
+@@ -200,6 +200,7 @@ Task<void> readOnce(World& world, Slot& slot, std::size_t size) {
+ }
+ 
+ // A task that writes @p chunks chunks of @p size bytes with write(), counting what was accepted.
++// Every chunk is a separate write() with its own time limit (the task as a whole has none).
+ Task<void> writeChunks(World& world, Slot& slot, std::size_t size, int chunks) {
+     const int writer = slot.direction;
+     Stream& s = world.streams[writer];
+@@ -212,6 +213,9 @@ Task<void> writeChunks(World& world, Slot& slot, std::size_t size, int chunks) {
+                 data[i] = pattern(s.written + i);
+             }
+             s.offered += length;
++            // Each chunk is its own operation with its own time limit, counted from when that
++            // chunk starts waiting, not from when the task started.
++            slot.startedAt = world.now;
+             std::size_t accepted = 0;
+             if (slot.limit.count() > 0) {
+                 accepted = co_await world.sockets[writer]
+-- 
+2.43.0
+

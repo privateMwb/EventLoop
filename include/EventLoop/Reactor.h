@@ -3,7 +3,7 @@
  *
  * @date            2026-11-23
  *
- * @version         0.1.0
+ * @version         1.0.0
  *
  * @copyright       Copyright (c) 2026 privateMwb
  *                  All rights reserved.
@@ -23,10 +23,13 @@
 
 #include <FunctionPro/MoveOnlyFunction.h> // MoveOnlyFunction — type-erased, move-only callback
 
+#include <atomic>                         // std::atomic — cross-thread flags and the loop-thread id
 #include <chrono>                         // std::chrono::steady_clock — timer time base
 #include <cstddef>                        // std::size_t — event counts
-#include <deque>                          // std::deque — queue of deferred callbacks
+#include <deque>                          // std::deque — queues of deferred and posted callbacks
 #include <memory>                         // std::shared_ptr — keeps a running callback alive
+#include <mutex>                          // std::mutex — guards the posted queue
+#include <thread>                         // std::thread::id — which thread runs the loop
 #include <unordered_map>                  // std::unordered_map — fd to registration
 // clang-format on
 
@@ -39,10 +42,14 @@ using namespace FunctionPro;
  * readiness, dispatch a callback, remove it.
  *
  * @details
- * **Threading.** A Reactor belongs to one thread. Every member, including
- * `stop()`, must be called from the thread that runs the loop (typically
- * from inside a callback). Cross-thread wakeup arrives with the
- * multi-threaded mode.
+ * **Threading.** A Reactor belongs to the one thread that runs it. Exactly
+ * two members are safe to call from any other thread: `post()`, which hands
+ * the loop a callback to run, and `stop()`. Everything else (registering
+ * descriptors, timers, `defer()`, and so on) must happen on the loop thread.
+ * That is enforced while the loop is running: calling one of them from
+ * another thread throws `std::logic_error` (or aborts, from a `noexcept`
+ * function). Before `run()` starts and after it ends, setup and teardown may
+ * use the reactor from whichever thread is doing them. See docs/Threading.md.
  *
  * **Level- vs edge-triggered.** Registrations are level-triggered by
  * default: while the descriptor stays ready the callback keeps firing, so a
@@ -72,6 +79,18 @@ using namespace FunctionPro;
  * a timer callback that destroys a suspended coroutine is only safe because
  * no coroutine can be executing at that moment.
  *
+ * **Posted work.** `post()` is the thread-safe way in. It queues a callback
+ * and wakes the loop (through an `eventfd`) if it is blocked in `epoll_wait`;
+ * the callback then runs on the loop thread, after that iteration's I/O and
+ * timers. A callback posted from inside a posted callback runs in the next
+ * iteration.
+ *
+ * **Stalls.** Nothing in a reactor can stop a handler that blocks: every
+ * connection on that loop freezes while it does. `setStallHandler()` turns on
+ * a check that reports any callback that ran longer than a threshold, so a
+ * blocking call in a handler is found instead of guessed at. The fix is to
+ * `offload()` it (Offload.h).
+ *
  * **Deferred work.** `defer()` queues a callback to run later on the loop
  * thread, after the events of the current wait have been dispatched. It is
  * how code yields to the rest of the loop without waiting for I/O, for
@@ -99,6 +118,23 @@ class Reactor {
 
     /// @brief Replacement time source, for tests that need to control time.
     using ClockSource = MoveOnlyFunction<Clock::time_point()>;
+
+    /// @brief Describes a callback that kept the loop busy longer than the stall threshold.
+    struct StallInfo {
+        /// What kind of callback it was.
+        enum class Kind {
+            Event,  ///< An I/O readiness callback (`fd` is set).
+            Timer,  ///< A timer callback, which includes a coroutine resumed by a sleep or timeout.
+            Posted, ///< A callback handed over with post().
+            Deferred ///< A callback queued with defer().
+        };
+        Kind kind;                         ///< Which kind of callback ran long.
+        int fd;                            ///< The descriptor for `Kind::Event`, otherwise -1.
+        std::chrono::nanoseconds duration; ///< How long it ran.
+    };
+
+    /// @brief Called on the loop thread for each callback that ran too long.
+    using StallHandler = MoveOnlyFunction<void(const StallInfo&)>;
 
     /// @brief Creates the epoll instance.
     /// @param clock Time source for timers; empty means `Clock::now()`. A
@@ -148,6 +184,33 @@ class Reactor {
     /// @throws std::invalid_argument if `task` is empty.
     void defer(MoveOnlyFunction<void()> task);
 
+    /// @brief True if the calling thread may use the loop-thread-only members
+    /// right now: the loop is not running, or this is the thread running it.
+    [[nodiscard]] bool onLoopThread() const noexcept;
+
+    /**
+     * @brief Queues `task` to run on the loop thread. Safe to call from any thread.
+     *
+     * @details Wakes the loop if it is blocked waiting. Tasks run in the order
+     * posted, after the I/O and timers of the iteration that picks them up. If
+     * the loop never runs again, the task is destroyed with the reactor
+     * without having run.
+     *
+     * The reactor must outlive every thread that may still call `post()`.
+     * @throws std::invalid_argument if `task` is empty.
+     */
+    void post(MoveOnlyFunction<void()> task);
+
+    /**
+     * @brief Reports callbacks that ran longer than `threshold`.
+     *
+     * @details The time is real time (`steady_clock`), measured around each
+     * callback the loop runs, regardless of the replaceable timer clock. A
+     * callback that throws is not reported. Pass an empty handler or a
+     * non-positive threshold to turn the check off. Loop thread only.
+     */
+    void setStallHandler(std::chrono::nanoseconds threshold, StallHandler handler);
+
     /// @brief The reactor's current time (its clock source, or `Clock::now()`).
     [[nodiscard]] Clock::time_point now();
 
@@ -195,10 +258,14 @@ class Reactor {
      */
     void run(int timeoutMs = -1);
 
-    /// @brief Makes `run()` return after the current iteration finishes.
-    void stop() noexcept {
-        stopRequested_ = true;
-    }
+    /**
+     * @brief Makes `run()` return after the current iteration finishes. Safe to
+     * call from any thread, and wakes a loop that is blocked waiting.
+     *
+     * @details A request made before `run()` starts makes the next `run()`
+     * return immediately; either way it is consumed when `run()` returns.
+     */
+    void stop() noexcept;
 
   private:
     /// One registration. Held by shared_ptr so a callback that removes its
@@ -208,6 +275,24 @@ class Reactor {
         std::uint32_t generation = 0; ///< Distinguishes reuses of the same fd number.
     };
 
+    /// Callback threshold and handler for the stall check.
+    struct Stall {
+        std::chrono::nanoseconds threshold; ///< Report callbacks at least this long.
+        StallHandler handler;               ///< What to call.
+    };
+
+    /// Throws std::logic_error if the loop runs on another thread.
+    void requireLoopThread(const char* member) const;
+
+    /// Wakes a loop blocked in epoll_wait. Safe from any thread.
+    void wake() noexcept;
+
+    /// Runs posted callbacks; returns how many.
+    std::size_t runPosted();
+
+    /// Runs `call`, reporting it as a stall if it took too long.
+    template <typename Callable> void timed(StallInfo::Kind kind, int fd, Callable&& call);
+
     UniqueFd epollFd_;                                        ///< The epoll instance.
     std::unordered_map<int, std::shared_ptr<Entry>> entries_; ///< Registrations by fd.
     detail::TimerHeap timers_;                                ///< Pending timers.
@@ -215,7 +300,15 @@ class Reactor {
     bool running_ = false;                          ///< Inside runOnce(); guards against re-entry.
     std::deque<MoveOnlyFunction<void()>> deferred_; ///< Callbacks waiting for the next dispatch.
     std::uint32_t nextGeneration_ = 1;              ///< Next generation to hand out.
-    bool stopRequested_ = false;                    ///< Set by stop(), cleared when run() returns.
+    std::shared_ptr<Stall> stall_;                  ///< Stall check, or empty when off.
+
+    UniqueFd wakeFd_;                             ///< eventfd that wakes a blocked loop.
+    std::mutex postedMutex_;                      ///< Guards `posted_`.
+    std::deque<MoveOnlyFunction<void()>> posted_; ///< Callbacks handed over from other threads.
+    std::atomic<bool> hasPosted_{false};          ///< `posted_` is non-empty (fast check).
+    std::atomic<bool> wakePending_{false}; ///< The eventfd has been signalled and not yet consumed.
+    std::atomic<bool> stopRequested_{false}; ///< Set by stop(), cleared when run() returns.
+    std::atomic<std::thread::id> owner_{};   ///< The thread running the loop, or none.
 };
 
 } // namespace EventLoop

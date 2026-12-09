@@ -21,11 +21,12 @@ target_include_directories(
         ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
-# Integration tests reuse the example servers (e.g. <callback_echo/EchoServer.h>).
+# Integration tests reuse the example servers (e.g.
+# <examples/support/callback_echo_server.h>).
 target_include_directories(
     tests
     PRIVATE
-        ${PROJECT_SOURCE_DIR}/examples
+        ${PROJECT_SOURCE_DIR}
 )
 
 # The benchmarked-but-not-adopted timer wheel (<candidates/TimerWheel.h>) is
@@ -34,13 +35,6 @@ target_include_directories(
     tests
     PRIVATE
         ${PROJECT_SOURCE_DIR}/benchmarks/custom
-)
-
-# Shared test helpers (e.g. <common/gate.h>).
-target_include_directories(
-    tests
-    PRIVATE
-        ${PROJECT_SOURCE_DIR}/tests
 )
 
 # Link the library under test into the test executable.

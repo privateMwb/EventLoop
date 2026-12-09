@@ -21,6 +21,7 @@
 // clang-format off
 #include <EventLoop/Socket.h> // Socket, SocketOp — what this file implements
 
+#include <atomic>             // std::atomic — the fairness counter, safe even under misuse
 #include <cerrno>             // errno, EAGAIN, EINTR, ECANCELED, ETIMEDOUT, ... — system call outcomes
 #include <chrono>             // std::chrono::milliseconds — accept back-off
 #include <stdexcept>          // std::logic_error, std::invalid_argument — misuse reports
@@ -48,15 +49,15 @@ constexpr unsigned kImmediateBudget = 16;
 /// State shared by a Socket, its reactor callback, and every operation on it.
 /// Outlives the Socket if operations still hold it.
 struct SocketState {
-    Reactor* reactor = nullptr;  ///< The reactor the socket is registered with.
-    int fd = -1;                 ///< The descriptor, or -1 once closed.
-    SocketOp* readOp = nullptr;  ///< The coroutine waiting to read, if any.
-    SocketOp* writeOp = nullptr; ///< The coroutine waiting to write, if any.
-    unsigned immediate = 0;      ///< Consecutive operations that completed without waiting.
+    Reactor* reactor = nullptr;         ///< The reactor the socket is registered with.
+    int fd = -1;                        ///< The descriptor, or -1 once closed.
+    SocketOp* readOp = nullptr;         ///< The coroutine waiting to read, if any.
+    SocketOp* writeOp = nullptr;        ///< The coroutine waiting to write, if any.
+    std::atomic<unsigned> immediate{0}; ///< Consecutive operations that completed without waiting.
 
     /// Reactor callback: retries whichever operations the event concerns.
     void onEvent(Event ready) {
-        immediate = 0;
+        immediate.store(0, std::memory_order_relaxed);
         const bool failed = has(ready, Event::Error) || has(ready, Event::HangUp);
         if (failed || has(ready, Event::Readable)) {
             completeIfReady(readOp);
@@ -70,7 +71,7 @@ struct SocketState {
 
     /// Deferred retry used to yield: run both waiting operations once.
     void retry() {
-        immediate = 0;
+        immediate.store(0, std::memory_order_relaxed);
         completeIfReady(readOp);
         completeIfReady(writeOp);
     }
@@ -132,19 +133,22 @@ bool SocketOp::await_ready() noexcept {
         error_ = EBADF;
         return true;
     }
-    if (state_->immediate >= kImmediateBudget) {
+    if (state_->immediate.load(std::memory_order_relaxed) >= kImmediateBudget) {
         yielded_ = true; // Give other ready work a turn first.
         return false;
     }
     retryAfter_ = {};
     if (attempt()) {
-        ++state_->immediate;
+        state_->immediate.fetch_add(1, std::memory_order_relaxed);
         return true;
     }
     return false;
 }
 
 void SocketOp::await_suspend(std::coroutine_handle<> handle) {
+    if (!state_->reactor->onLoopThread()) {
+        throw std::logic_error("Socket: operation awaited from a thread other than its loop's");
+    }
     SocketOp*& waiter = slot();
     if (waiter != nullptr) {
         throw std::logic_error("Socket: another coroutine is already waiting in this direction");
@@ -434,33 +438,62 @@ Socket& Socket::operator=(Socket&& other) noexcept {
     return *this;
 }
 
-void Socket::close() noexcept {
-    if (!state_) {
-        return;
-    }
-    // Stop the reactor delivering events for this descriptor, then close it.
-    state_->markClosed();
-    try {
-        state_->reactor->remove(fd_.get());
-    } catch (...) {
-        // The descriptor is closed next regardless; nothing useful to do.
-    }
-    fd_.reset();
+namespace {
 
-    // Operations still waiting finish with ECANCELED. They are resumed from the
-    // loop rather than here: this may be a destructor, and the coroutine that
-    // gets woken may be the very code that owns this object.
-    if (state_->readOp != nullptr || state_->writeOp != nullptr) {
+/// Queues the wake of any operations still waiting, so they finish with
+/// ECANCELED from the loop rather than from the code that closed the socket
+/// (which may be a destructor, and the woken coroutine may own this object).
+void wakeWaiters(const std::shared_ptr<detail::SocketState>& state) noexcept {
+    if (state->readOp != nullptr || state->writeOp != nullptr) {
         try {
-            state_->reactor->defer([state = state_] { state->retry(); });
+            state->reactor->defer([state] { state->retry(); });
         } catch (...) {
             // Out of memory: the waiters stay suspended until their Task is destroyed.
         }
     }
+}
+
+/// Finishes closing on the loop thread: stops event delivery, closes the
+/// descriptor, and queues the wake of any operations still waiting.
+void finishClose(const std::shared_ptr<detail::SocketState>& state, UniqueFd fd) noexcept {
+    state->markClosed();
+    try {
+        state->reactor->remove(fd.get());
+    } catch (...) {
+        // The descriptor is closed next regardless; nothing useful to do.
+    }
+    fd.reset();
+    wakeWaiters(state);
+}
+
+} // namespace
+
+void Socket::close() noexcept {
+    if (!state_) {
+        return;
+    }
+    if (!state_->reactor->onLoopThread()) {
+        // Another thread owns the loop, and the registration, waiter slots and
+        // timers belong to it. Hand the whole teardown over instead of racing.
+        try {
+            state_->reactor->post([state = std::move(state_), fd = std::move(fd_)]() mutable {
+                finishClose(state, std::move(fd));
+            });
+        } catch (...) {
+            // Out of memory: the captures are dropped, which closes the
+            // descriptor (the kernel removes it from epoll); waiters are not woken.
+        }
+        return;
+    }
+    finishClose(state_, std::move(fd_));
     state_.reset();
 }
 
 Socket Socket::listen(Reactor& reactor, const Endpoint& endpoint, int backlog) {
+    return listen(reactor, endpoint, ListenOptions{backlog, false});
+}
+
+Socket Socket::listen(Reactor& reactor, const Endpoint& endpoint, const ListenOptions& options) {
     UniqueFd fd(::socket(endpoint.family(), SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0));
     if (!fd.valid()) {
         throw std::system_error(errno, std::generic_category(), "socket");
@@ -468,11 +501,15 @@ Socket Socket::listen(Reactor& reactor, const Endpoint& endpoint, int backlog) {
 
     const int enable = 1;
     ::setsockopt(fd.get(), SOL_SOCKET, SO_REUSEADDR, &enable, sizeof(enable));
+    if (options.reusePort &&
+        ::setsockopt(fd.get(), SOL_SOCKET, SO_REUSEPORT, &enable, sizeof(enable)) < 0) {
+        throw std::system_error(errno, std::generic_category(), "SO_REUSEPORT");
+    }
 
     if (::bind(fd.get(), endpoint.data(), endpoint.size()) < 0) {
         throw std::system_error(errno, std::generic_category(), "bind");
     }
-    if (::listen(fd.get(), backlog) < 0) {
+    if (::listen(fd.get(), options.backlog) < 0) {
         throw std::system_error(errno, std::generic_category(), "listen");
     }
     return Socket(reactor, std::move(fd));
@@ -495,6 +532,21 @@ Task<Socket> Socket::connect(Reactor& reactor, Endpoint endpoint) {
     }
     co_await ConnectOp(socket.state_);
     co_return std::move(socket);
+}
+
+UniqueFd Socket::release() {
+    if (!state_) {
+        return UniqueFd{};
+    }
+    if (!state_->reactor->onLoopThread()) {
+        throw std::logic_error("Socket::release: must be called on the loop thread");
+    }
+    state_->markClosed();
+    state_->reactor->remove(fd_.get()); // Tolerates a descriptor the kernel already dropped.
+    wakeWaiters(state_);
+    UniqueFd released = std::move(fd_);
+    state_.reset();
+    return released;
 }
 
 Endpoint Socket::localEndpoint() const {

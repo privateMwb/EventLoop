@@ -3,7 +3,7 @@
  *
  * @date            2026-11-24
  *
- * @version         0.1.0
+ * @version         1.0.0
  *
  * @copyright       Copyright (c) 2026 privateMwb
  *                  All rights reserved.

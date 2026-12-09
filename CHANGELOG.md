@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `docs/Pitfalls.md` and `docs/Architecture.md` (diagrams).
 
 ### Fixed
+- The vcpkg smoke test's `vcpkg-configuration.json` listed overlay ports from
+  `VectorPro` and `HashMapPro`, which this repository does not have, so the
+  Packaging / vcpkg job failed before building anything. It now lists only this
+  repository's own port (`../vcpkg/ports`), which vendors its libraries itself.
 - `fuzz_socket_ops` counted a multi-chunk write's time limit from the task's first
   start, although every chunk is its own `write()` with its own limit. Found by
   the first batch run on GitHub; the library behaved correctly. The failing
